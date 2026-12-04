@@ -116,6 +116,27 @@
   window.__rtaObserver = new MutationObserver(restore);
   window.__rtaObserver.observe(document, { childList: true, subtree: true });
   every(restore, 5000);
+
+  // Chrome met en pause les pages qu'il juge invisibles (onglet en arrière-plan, fenêtre derrière le jeu) :
+  // la carte restait figée. Il ne le fait jamais pour une page qui a une connexion WebRTC avec un canal de
+  // données ouvert. On en ouvre donc une avec nous-mêmes, en local : pas de micro, pas de caméra, pas
+  // d'autorisation, rien ne sort de l'ordinateur.
+  (window.__rtaRTC || []).forEach((x) => x.close());
+  async function keepAwake() {
+    try {
+      const a = new RTCPeerConnection(), b = new RTCPeerConnection();
+      a.onicecandidate = (e) => e.candidate && b.addIceCandidate(e.candidate);
+      b.onicecandidate = (e) => e.candidate && a.addIceCandidate(e.candidate);
+      const ch = a.createDataChannel("rta");
+      await a.setLocalDescription();
+      await b.setRemoteDescription(a.localDescription);
+      await b.setLocalDescription();
+      await a.setRemoteDescription(b.localDescription);
+      window.__rtaRTC = [ch, a, b];
+      ch.onclose = () => window.__rtaRTC?.[0] === ch && setTimeout(keepAwake, 5000);
+    } catch { /* WebRTC indisponible : l'overlay marche quand même, sans cette protection */ }
+  }
+  if (!CFG.demo) keepAwake();
   if (!id) { $("name").textContent = T.open; return; }
   if (!CFG.header) { $("pic").remove(); $("name").remove(); $("card").classList.add("nohead"); }
 
