@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RTA Overlay</title>
+<style>
+  :root { --bg: #0f172a; --card: #1e293b; --line: #334155; --fg: #e2e8f0; --muted: #94a3b8; --accent: #fbbf24; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--fg); max-width: 780px; margin: 0 auto; padding: 32px 20px 60px; line-height: 1.6; }
+  header { display: flex; justify-content: space-between; align-items: center; }
+  h1 { font-size: 26px; margin: 0; }
+  .lang button { background: none; border: 1px solid var(--line); color: var(--muted); padding: 4px 10px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+  .lang button.on { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  .intro { color: var(--muted); }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-top: 18px; }
+  h2 { font-size: 17px; margin: 0 0 10px; display: flex; gap: 10px; align-items: center; }
+  h2 .n { background: var(--accent); color: var(--bg); width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; flex: none; }
+  input[type=text] { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: inherit; font-size: 15px; }
+  input[type=number] { width: 60px; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: inherit; }
+  label.opt { display: flex; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); }
+  label.opt:last-child { border-bottom: 0; }
+  a.bm { display: inline-block; padding: 12px 18px; background: var(--accent); color: var(--bg); font-weight: 800; border-radius: 10px; text-decoration: none; cursor: grab; margin: 6px 0; }
+  ol { padding-left: 20px; margin: 6px 0; } ol li { margin: 6px 0; }
+  .muted { color: var(--muted); font-size: 14px; } a { color: var(--accent); }
+  kbd { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font-size: 13px; }
+  [data-l] { display: none; } body.fr [data-l=fr], body.en [data-l=en] { display: revert; }
+  footer { margin-top: 28px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body class="fr">
+<header>
+  <h1>RTA Overlay</h1>
+  <div class="lang"><button data-set="fr">FR</button> <button data-set="en">EN</button></div>
+</header>
+<p class="intro">
+  <span data-l="fr">Une carte compacte pour ton stream Summoners War : rang, score, bilan du jour, série en cours, monstres les plus joués et dernière draft. Elle se met à jour toute seule après chaque partie. Gratuit, rien à installer.</span>
+  <span data-l="en">A compact card for your Summoners War stream: rank, score, today's record, current streak, most played monsters and last draft. It updates by itself after every game. Free, nothing to install.</span>
+</p>
+
+<section>
+  <h2><span class="n">1</span><span data-l="fr">Ce que tu veux afficher</span><span data-l="en">What to show</span></h2>
+  <label class="opt"><input type="checkbox" id="header" checked>
+    <span data-l="fr">Avatar et pseudo</span><span data-l="en">Avatar and name</span></label>
+  <label class="opt"><input type="checkbox" id="estimate" checked>
+    <span data-l="fr">Score estimé après la dernière partie (lucksack donne le score d'avant la partie)</span>
+    <span data-l="en">Estimated score after the last game (lucksack gives the score from before the game)</span></label>
+  <label class="opt"><input type="checkbox" id="season" checked>
+    <span data-l="fr">Panneau : bilan de la saison, winrate, rang</span><span data-l="en">Panel: season record, win rate, rank</span></label>
+  <label class="opt"><input type="checkbox" id="mobs" checked>
+    <span data-l="fr">Panneau : 5 monstres les plus joués</span><span data-l="en">Panel: 5 most played monsters</span></label>
+  <label class="opt"><input type="checkbox" id="draft" checked>
+    <span data-l="fr">Panneau : dernière draft (picks, leader, ban, first pick)</span><span data-l="en">Panel: last draft (picks, leader, ban, first pick)</span></label>
+  <label class="opt">
+    <span data-l="fr">Les panneaux alternent toutes les</span><span data-l="en">Panels rotate every</span>
+    <input type="number" id="rotateSec" value="15" min="5" max="120"> s</label>
+  <label class="opt">
+    <span data-l="fr">Langue de la carte</span><span data-l="en">Card language</span>
+    <select id="lang"><option value="fr">Français</option><option value="en">English</option></select></label>
+  <label class="opt">
+    <span data-l="fr">Taille de rendu (plus grand = plus net une fois réduit dans OBS)</span>
+    <span data-l="en">Render size (bigger = sharper once scaled down in OBS)</span>
+    <select id="scale"><option value="1">x1</option><option value="2" selected>x2</option><option value="3">x3</option></select></label>
+  <label class="opt">
+    <span data-l="fr">Fond</span><span data-l="en">Background</span>
+    <select id="bg">
+      <option value="guide">Magenta – repère pour rogner pile au bord / guide to crop exactly at the edge</option>
+      <option value="card">Sombre / Dark</option>
+    </select></label>
+</section>
+
+<section>
+  <h2><span class="n">2</span><span data-l="fr">Ajoute le bouton à tes favoris</span><span data-l="en">Add the button to your bookmarks</span></h2>
+  <ol>
+    <li><span data-l="fr">Affiche la barre de favoris de Chrome : <kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>B</kbd>.</span>
+        <span data-l="en">Show Chrome's bookmarks bar: <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd>.</span></li>
+    <li><span data-l="fr">Glisse ce bouton jaune dans la barre de favoris (ne clique pas dessus ici) :</span>
+        <span data-l="en">Drag this yellow button onto the bookmarks bar (don't click it here):</span><br>
+        <a class="bm" id="bm" href="#">RTA Overlay</a></li>
+    <li><span data-l="fr">Tu changes une option plus tard ? Supprime l'ancien favori et glisse à nouveau le bouton.</span>
+        <span data-l="en">Changed an option later? Delete the old bookmark and drag the button again.</span></li>
+  </ol>
+</section>
+
+<section>
+  <h2><span class="n">3</span><span data-l="fr">Lance l'overlay</span><span data-l="en">Start the overlay</span></h2>
+  <ol>
+    <li><span data-l="fr">Ouvre une <b>nouvelle fenêtre</b> Chrome (<kbd>Ctrl</kbd> + <kbd>N</kbd>) et va sur ta page joueur <a href="https://lucksack.gg" target="_blank">lucksack.gg</a> (cherche ton pseudo).</span>
+        <span data-l="en">Open a <b>new</b> Chrome <b>window</b> (<kbd>Ctrl</kbd> + <kbd>N</kbd>) and go to your <a href="https://lucksack.gg" target="_blank">lucksack.gg</a> player page (search your name).</span></li>
+    <li><span data-l="fr">Clique sur le favori <b>RTA Overlay</b> : la page devient la carte.</span>
+        <span data-l="en">Click the <b>RTA Overlay</b> bookmark: the page turns into the card.</span></li>
+    <li><span data-l="fr">Laisse cette fenêtre ouverte pendant le stream. Elle peut être cachée derrière le jeu, mais pas réduite dans la barre des tâches.</span>
+        <span data-l="en">Keep this window open during the stream. It can sit behind the game, but don't minimize it.</span></li>
+  </ol>
+</section>
+
+<section>
+  <h2><span class="n">4</span><span data-l="fr">Ajoute-la dans OBS</span><span data-l="en">Add it to OBS</span></h2>
+  <ol>
+    <li><span data-l="fr">Dans ta scène : <b>Sources</b> → <b>+</b> → <b>Capture de fenêtre</b> → OK.</span>
+        <span data-l="en">In your scene: <b>Sources</b> → <b>+</b> → <b>Window Capture</b> → OK.</span></li>
+    <li><span data-l="fr">Fenêtre : choisis <b>[chrome.exe] RTA live</b>. Méthode de capture : <b>Windows 10 (1903 et plus)</b>. Décoche « Capturer le curseur ».</span>
+        <span data-l="en">Window: pick <b>[chrome.exe] RTA live</b>. Capture method: <b>Windows 10 (1903 and up)</b>. Untick "Capture Cursor".</span></li>
+    <li><span data-l="fr">Rogne pile autour de la carte <b>avec un filtre</b> (pas avec <kbd>Ctrl</kbd> + <kbd>E</kbd>, sinon le masque de l'étape suivante ne tombe pas au bon endroit) :
+          clic droit sur la source → <b>Filtres</b> → sous « Filtres d'effets », <b>+</b> → <b>Rogner/Remplir</b>, puis :
+          <b>Gauche</b> = 0 · augmente <b>Haut</b> jusqu'à ce que la barre de Chrome ait complètement disparu ·
+          augmente <b>Droite</b> et <b>Bas</b> jusqu'à ce qu'il ne reste <b>plus aucun pixel magenta</b>. La carte est collée en haut à gauche de la fenêtre : quand le magenta a disparu, tu es pile au bord.
+          <br><i>Exemple</i> : Gauche <code>0</code> · Haut <code>115</code> · Droite <code>1240</code> · Bas <code>771</code>. Tes valeurs dépendront de la taille de ta fenêtre Chrome et de l'échelle d'affichage de Windows : pars de celles-ci, puis ajuste à l'œil.</span>
+        <span data-l="en">Crop exactly around the card <b>with a filter</b> (not with <kbd>Ctrl</kbd> + <kbd>E</kbd>, otherwise the mask from the next step lands in the wrong place):
+          right-click the source → <b>Filters</b> → under "Effect Filters", <b>+</b> → <b>Crop/Pad</b>, then:
+          <b>Left</b> = 0 · raise <b>Top</b> until Chrome's bar is completely gone ·
+          raise <b>Right</b> and <b>Bottom</b> until <b>no magenta pixel is left</b>. The card sits in the window's top-left corner: once the magenta is gone, you're exactly on the edge.
+          <br><i>Example</i>: Left <code>0</code> · Top <code>115</code> · Right <code>1240</code> · Bottom <code>771</code>. Your values depend on your Chrome window size and Windows display scale: start from these, then adjust by eye.</span></li>
+    <li><span data-l="fr"><i>Coins arrondis (facultatif)</i> : <button type="button" id="mask">Télécharger le masque</button>, puis dans la même fenêtre de filtres, <b>+</b> → <b>Masque d'image/Mélange</b> → Type : <b>Masque alpha (canal alpha)</b> → <b>Chemin</b> : choisis le fichier téléchargé.
+          Le masque doit être <b>sous</b> « Rogner/Remplir » dans la liste des filtres (OBS les applique de haut en bas) : utilise les flèches en bas de la liste pour le déplacer si besoin.</span>
+        <span data-l="en"><i>Rounded corners (optional)</i>: <button type="button" id="mask2">Download the mask</button>, then in the same filters window, <b>+</b> → <b>Image Mask/Blend</b> → Type: <b>Alpha Mask (Alpha Channel)</b> → <b>Path</b>: pick the downloaded file.
+          The mask must be <b>below</b> "Crop/Pad" in the filter list (OBS applies them top to bottom): use the arrows under the list to move it if needed.</span></li>
+    <li><span data-l="fr">Tout est enregistré dans OBS : pas besoin de le refaire à chaque stream, tant que tu ne changes pas la taille de la fenêtre Chrome.</span>
+        <span data-l="en">Everything is saved in OBS: no need to redo it every stream, as long as you don't resize the Chrome window.</span></li>
+    <li><span data-l="fr">Place et redimensionne la carte où tu veux. C'est fini !</span>
+        <span data-l="en">Move and resize the card wherever you like. Done!</span></li>
+  </ol>
+  <p class="muted">
+    <span data-l="fr">La carte relit les données toutes les 30 secondes : une partie apparaît en général pendant la draft suivante. Un point rouge en haut à droite signale une erreur de connexion.</span>
+    <span data-l="en">The card reloads its data every 30 seconds: a game usually shows up during the next draft. A red dot in the top-right corner means a connection error.</span>
+  </p>
+</section>
+
+<footer>
+  <span data-l="fr">Données : <a href="https://lucksack.gg" target="_blank">lucksack.gg</a>. Projet non affilié à lucksack ni à Com2uS.</span>
+  <span data-l="en">Data: <a href="https://lucksack.gg" target="_blank">lucksack.gg</a>. Not affiliated with lucksack or Com2uS.</span>
+</footer>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const opts = ["header", "estimate", "season", "mobs", "draft", "rotateSec", "lang", "bg", "scale"];
+let code = "";
+
+const saved = JSON.parse(localStorage.getItem("rta-opts") || "{}");
+const val = (el) => (el.type === "checkbox" ? el.checked : el.type === "number" ? Number(el.value) : el.value);
+for (const k of opts) if (k in saved) $(k)[$(k).type === "checkbox" ? "checked" : "value"] = saved[k];
+if (!$("bg").value) $("bg").value = "guide"; // anciennes options retirées
+
+// Masque PNG pour OBS (filtre Masque d'image) : rectangle arrondi aux proportions exactes de la carte.
+// OBS l'étire à la taille de la source rognée, seules les proportions comptent ; on le dessine en x4 pour des coins lisses.
+const CARD = { w: 340, h: 96, r: 10 };
+function downloadMask() {
+  const c = CARD, k = 4;
+  const cv = document.createElement("canvas");
+  cv.width = c.w * k; cv.height = c.h * k;
+  const g = cv.getContext("2d");
+  g.fillStyle = "#fff";
+  g.beginPath(); g.roundRect(0, 0, cv.width, cv.height, c.r * k); g.fill();
+  const a = document.createElement("a");
+  a.download = "rta-overlay-mask.png";
+  a.href = cv.toDataURL("image/png");
+  a.click();
+}
+$("mask").onclick = $("mask2").onclick = downloadMask;
+
+function setLang(l) {
+  document.body.className = l;
+  document.documentElement.lang = l;
+  document.querySelectorAll(".lang button").forEach((b) => b.classList.toggle("on", b.dataset.set === l));
+  localStorage.setItem("rta-page-lang", l);
+}
+document.querySelectorAll(".lang button").forEach((b) => (b.onclick = () => { setLang(b.dataset.set); if (!saved.lang) { $("lang").value = b.dataset.set; build(); } }));
+setLang(localStorage.getItem("rta-page-lang") || (navigator.language.startsWith("fr") ? "fr" : "en"));
+if (!("lang" in saved)) $("lang").value = document.body.className;
+
+function build() {
+  const cfg = {};
+  for (const k of opts) cfg[k] = val($(k));
+  localStorage.setItem("rta-opts", JSON.stringify(cfg));
+  if (code) $("bm").href = "javascript:" + encodeURIComponent(code.replace(/^\s*\/\/.*$/gm, "").replace("/*CFG*/{}", JSON.stringify(cfg)));
+}
+document.querySelectorAll("input, select").forEach((i) => i.addEventListener("input", build));
+$("bm").addEventListener("click", (e) => e.preventDefault());
+fetch("overlay.js").then((r) => r.text()).then((t) => { code = t; build(); });
+build();
+</script>
+</body>
+</html>

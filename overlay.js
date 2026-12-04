@@ -1,0 +1,214 @@
+// Overlay RTA « live » : à lancer (via le favori) sur une page https://lucksack.gg/player/<ID>.
+// Remplace l'affichage par une carte compacte et relit l'API de lucksack régulièrement
+// (les mêmes appels que la page fait à son chargement), sans recharger l'affichage.
+// La page d'installation remplace le dernier argument (/*CFG*/{}) par les options choisies.
+((CFG) => {
+  CFG = Object.assign({ lang: "fr", header: true, estimate: true, rotateSec: 15, season: true, mobs: true, draft: true, pollSec: 30, bg: "guide", scale: 2 }, CFG);
+  // Rendu agrandi (x2 par défaut) : le streamer réduit la source dans OBS, ce qui reste net.
+  const SCALE = [1, 2, 3].includes(Number(CFG.scale)) ? Number(CFG.scale) : 2;
+  // Fond uni (magenta par défaut) que le streamer retire dans OBS avec le filtre « Clé de couleur » :
+  // une capture de fenêtre ne garde pas la transparence. Tout ce qui est dans la carte est donc opaque.
+  // bg = "card" (défaut) : fond identique à la carte et coins carrés, aucun filtre à mettre dans OBS.
+  // bg = "guide" (défaut) : carte collée en haut à gauche, coins carrés, sur fond magenta qui sert de repère
+  // pour rogner pile au bord dans OBS (les coins arrondis viennent ensuite d'un masque PNG dans OBS).
+  // bg = "card" : même chose sur fond sombre. Une couleur #rrggbb : ancien mode, carte arrondie avec marge.
+  const FLAT = !/^#[0-9a-f]{6}$/i.test(CFG.bg);
+  const BG = !FLAT ? CFG.bg : CFG.bg === "card" ? "#0f172a" : "#ff00ff";
+  const T = {
+    fr: { season: "S", W: "V", L: "D", win: "VICTOIRE", loss: "DÉFAITE", vs: "vs", today: "Aujourd'hui", est: "Score estimé après la dernière partie", open: "Ouvre une page lucksack.gg/player/…" },
+    en: { season: "S", W: "W", L: "L", win: "VICTORY", loss: "DEFEAT", vs: "vs", today: "Today", est: "Estimated score after the last game", open: "Open a lucksack.gg/player/… page" },
+  }[CFG.lang === "en" ? "en" : "fr"];
+  const id = (location.pathname.match(/\/player\/(\d+)/) || [])[1];
+  const API = "https://api.lucksack.gg";
+  const IMG = "https://static.lucksack.gg/images/monsters/";
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+  document.open();
+  document.write(`<!doctype html><html><head><meta charset="utf-8"><title>RTA live</title><style>
+    :root{--win:#4ade80;--loss:#f87171;--fg:#f1f5f9;--muted:#94a3b8;--gold:#fbbf24}
+    *{box-sizing:border-box;margin:0}
+    body{background:${BG};font-family:"Segoe UI",system-ui,sans-serif;color:var(--fg);padding:16px}
+    .card{zoom:${SCALE}}
+    .card.flat{border:0;border-radius:0}
+    body:has(.flat){padding:0}
+    .card{position:relative;width:340px;background:#0f172a;border:1px solid #2a3447;border-radius:10px;overflow:hidden}
+    .top{display:flex;align-items:center;gap:8px;padding:8px 10px 0;height:34px;white-space:nowrap}
+    .top img{width:24px;height:24px;border-radius:50%;object-fit:cover;background:#334155;flex:none}
+    .name{font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+    .score{margin-left:auto;font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}
+    .est{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+    .today{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+    .streak{font-size:12px;font-weight:800;padding:1px 7px;border-radius:999px}
+    .streak.sw{background:#143a2c;color:var(--win)}.streak.sl{background:#3a1c25;color:var(--loss)}
+    .w{color:var(--win)}.l{color:var(--loss)}.up{color:var(--win)}.down{color:var(--loss)}
+    .panel{position:relative;height:44px;margin:6px 10px 8px}
+    .slide{position:absolute;inset:0;opacity:0;transition:opacity .6s;display:flex;align-items:center}
+    .slide.on{opacity:1}
+    .season{width:100%;display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+    .season b{color:var(--fg);font-variant-numeric:tabular-nums}
+    .mobs{width:100%;display:flex;justify-content:space-between}
+    .mob{text-align:center;font-size:9px;line-height:1.2;color:var(--muted);width:60px}
+    .mob img{width:28px;height:28px;border-radius:6px;display:block;margin:0 auto 1px}
+    .mob b{color:var(--fg)}
+    .dwrap{width:100%}
+    .dhead{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);line-height:1.3;margin-bottom:2px}
+    .dhead b{font-weight:800}
+    .fp{font-size:8px;font-weight:800;color:#0f172a;background:var(--gold);border-radius:3px;padding:0 3px;margin-left:4px}
+    .draft{display:flex;align-items:center;justify-content:space-between}
+    .team{display:flex;gap:2px}
+    .pick{position:relative;width:26px;height:26px;border-radius:5px;overflow:hidden;background:#334155}
+    .pick img{width:100%;height:100%;display:block}
+    .pick.lead{outline:2px solid var(--gold);outline-offset:-2px}
+    .pick.ban img{filter:grayscale(1) brightness(.45)}
+    .pick.ban::after{content:"✕";position:absolute;inset:0;display:grid;place-items:center;color:var(--loss);font-weight:800;font-size:15px}
+    .vs{color:var(--muted);font-size:9px}
+    .bar{display:flex;height:4px;background:#1f2937}
+    .bar span{flex:1;animation:grow .6s ease-out}
+    .bar span+span{margin-left:1px}
+    .bar .bw{background:#22c55e}.bar .bl{background:#ef4444}
+    @keyframes grow{from{opacity:0}to{opacity:1}}
+    .errdot{position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:var(--loss);display:none}
+    .flash{animation:flash 1.2s ease-out}
+    @keyframes flash{from{box-shadow:inset 0 0 0 3px var(--c)}to{box-shadow:inset 0 0 0 0 transparent}}
+    /* Disposition aérée : mêmes éléments, en plus grand */
+    .nohead .score{margin-left:0}.nohead .today{margin-left:auto}
+  </style></head><body><div class="card${FLAT ? " flat" : ""}" id="card"><span class="errdot" id="err"></span>
+    <div class="top">
+      <img id="pic" alt=""><span class="name" id="name">…</span>
+      <span class="score" id="score">–</span><span class="est" id="est"></span>
+      <span class="today" id="today" title="${T.today}"></span><span class="streak" id="streak"></span>
+    </div>
+    <div class="panel" id="panel"></div>
+    <div class="bar" id="bar"></div>
+  </div></body></html>`);
+  document.close();
+
+  const $ = (x) => document.getElementById(x);
+  if (!id) { $("name").textContent = T.open; return; }
+  if (!CFG.header) { $("pic").remove(); $("name").remove(); $("card").classList.add("nohead"); }
+
+  // Panneaux du bas, même hauteur, en rotation selon les options
+  const slides = [];
+  const addSlide = (html) => {
+    const el = document.createElement("div");
+    el.className = "slide" + (slides.length ? "" : " on");
+    el.innerHTML = html;
+    $("panel").appendChild(el);
+    slides.push(el);
+  };
+  if (CFG.season) addSlide(`<div class="season"><span id="sname"></span><b id="srec">–</b><b id="swr">–</b><b id="srank">–</b></div>`);
+  if (CFG.mobs) addSlide(`<div class="mobs" id="mobs"></div>`);
+  if (CFG.draft) addSlide(`<div class="dwrap"><div class="dhead" id="dhead"></div><div class="draft"><div class="team" id="dmy"></div><span class="vs">VS</span><div class="team" id="dop"></div></div></div>`);
+  if (!slides.length) $("panel").style.display = "none";
+
+  const get = async (url) => {
+    const r = await fetch(url.startsWith("http") ? url : API + url);
+    if (!r.ok) throw new Error(url.split("?")[0] + " → " + r.status);
+    return r.json();
+  };
+  let season = null, catalog = null, shownToday = null;
+  const img = (mid) => (catalog?.[mid] ? IMG + catalog[mid].image : "");
+
+  // Score après la dernière partie : moyenne des gains / pertes réels de ses dernières parties
+  // (score avant la partie suivante – score avant celle-ci).
+  function estimate(matches) {
+    const dw = [], dl = [];
+    for (let i = 1; i < matches.length && dw.length + dl.length < 30; i++) {
+      const d = matches[i - 1].my_score - matches[i].my_score; // matches[0] = la plus récente
+      if (Math.abs(d) > 40) continue; // trou dans les données
+      (matches[i].won ? dw : dl).push(d);
+    }
+    const avg = (a) => (a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : null);
+    const last = matches[0];
+    const d = last && avg(last.won ? dw : dl);
+    return d == null ? null : { score: last.my_score + d, delta: d };
+  }
+
+  const team = (ids, lead, ban) => ids.map((m) =>
+    `<div class="pick${m === lead ? " lead" : ""}${m === ban ? " ban" : ""}"><img src="${img(m)}" alt=""></div>`).join("");
+
+  async function update() {
+    try {
+      if (!season) season = (await get("/seasons")).find((s) => s.is_active && s.season_number)?.season_number;
+      const [sum, m, p] = await Promise.all([
+        get(`/players/${id}/summary?season=${season}`),
+        get(`/players/${id}/matches?season=${season}&limit=50&offset=0`),
+        CFG.mobs ? get(`/players/${id}/picks?season=${season}&min_game_played=1`) : [],
+      ]);
+      if (!catalog && (CFG.mobs || CFG.draft)) {
+        catalog = {};
+        // Les monstres de collab (Elena, Tarnisha…) sont identifiés par collab_id dans l'API.
+        for (const c of await get("https://static.lucksack.gg/data/monsters_catalog.json")) {
+          catalog[c.com2us_id] = c;
+          if (c.collab_id) catalog[c.collab_id] = c;
+        }
+      }
+      const s = sum.summary, u = sum.user_info, matches = m.matches, last = matches[0];
+
+      if (CFG.header) { $("pic").src = u.image || ""; $("name").textContent = u.username; }
+      $("score").textContent = s.current_score;
+      const e = CFG.estimate && estimate(matches);
+      $("est").innerHTML = e ? `≈<span class="${e.delta >= 0 ? "up" : "down"}">${e.score}</span>` : "";
+      $("est").title = T.est;
+
+      const midnight = new Date(); midnight.setHours(0, 0, 0, 0);
+      const today = matches.filter((x) => new Date(x.battle_time) >= midnight).reverse(); // plus ancienne d'abord
+      const w = today.filter((x) => x.won).length;
+      $("today").innerHTML = `<span class="w">${w}${T.W}</span>-<span class="l">${today.length - w}${T.L}</span>`;
+
+      let n = 0;
+      for (const x of matches) { if (x.won !== last?.won) break; n++; }
+      $("streak").className = "streak " + (last?.won ? "sw" : "sl");
+      $("streak").textContent = last ? `${n}${last.won ? T.W : T.L}` : "";
+
+      // Barre fine en bas : un segment par partie du jour
+      const bar = $("bar");
+      if (bar.children.length > today.length) bar.innerHTML = ""; // nouveau jour
+      for (const x of today.slice(bar.children.length)) {
+        const el = document.createElement("span");
+        el.className = x.won ? "bw" : "bl";
+        bar.appendChild(el);
+      }
+      if (shownToday !== null && today.length > shownToday) {
+        const card = $("card");
+        card.style.setProperty("--c", today.at(-1).won ? "var(--win)" : "var(--loss)");
+        card.classList.remove("flash"); void card.offsetWidth; card.classList.add("flash");
+      }
+      shownToday = today.length;
+
+      if (CFG.season) {
+        $("sname").textContent = `${T.season}${season}`;
+        $("srec").innerHTML = `<span class="w">${s.total_wins}${T.W}</span> – <span class="l">${s.total_matches - s.total_wins}${T.L}</span>`;
+        $("swr").textContent = s.overall_win_rate.toFixed(1) + " %";
+        $("srank").textContent = "#" + s.current_rank.toLocaleString(CFG.lang === "en" ? "en-US" : "fr-FR");
+      }
+      if (CFG.mobs) {
+        // On saute les monstres sans image connue pour toujours en afficher 5
+        $("mobs").innerHTML = p.filter((x) => catalog?.[x.monster_id]).slice(0, 5).map((x) =>
+          `<div class="mob"><img src="${img(x.monster_id)}" alt=""><b>${x.played_count}</b> · ${Math.round(x.win_rate)}%</div>`).join("");
+      }
+      if (CFG.draft && last) {
+        $("dhead").innerHTML = `<span><b class="${last.won ? "w" : "l"}">${last.won ? T.win : T.loss}</b>${last.had_first_pick ? '<span class="fp">1ST</span>' : ""}</span>`
+          + `<span>${T.vs} ${esc(last.opponent_username)} · ${last.opponent_score}</span>`;
+        $("dmy").innerHTML = team(last.my_monsters, last.my_leader, last.my_bans);
+        $("dop").innerHTML = team(last.opponent_monsters, last.opponent_leader, last.opponent_bans);
+      }
+      $("err").style.display = "none";
+    } catch (err) {
+      $("err").style.display = "block";
+      $("err").title = err.message;
+      console.error(err);
+    }
+  }
+
+  if (slides.length > 1) {
+    let i = 0;
+    setInterval(() => {
+      slides[i].classList.remove("on");
+      i = (i + 1) % slides.length;
+      slides[i].classList.add("on");
+    }, Math.max(5, CFG.rotateSec) * 1000);
+  }
+  update();
+  setInterval(update, Math.max(30, CFG.pollSec) * 1000);
+})(/*CFG*/{});

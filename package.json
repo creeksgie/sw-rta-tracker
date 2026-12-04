@@ -1,0 +1,11 @@
+{
+  "name": "sw-rta-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Overlay OBS gratuit pour suivre une session RTA Summoners War en direct (données lucksack.gg)",
+  "license": "MIT",
+  "scripts": {
+    "start": "node dev-server.js"
+  }
+}
