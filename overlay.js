@@ -35,6 +35,7 @@
   const lastTimer = setTimeout(() => {});
   for (let t = 1; t <= lastTimer; t++) { clearTimeout(t); clearInterval(t); }
   timers.length = 0;
+  window.__rtaObserver?.disconnect(); // version précédente relancée dans le même onglet : on la laisse partir
 
   document.open();
   document.write(`<!doctype html><html><head><meta charset="utf-8"><title>RTA live</title><style>
@@ -98,15 +99,23 @@
   </div></body></html>`);
   document.close();
 
-  // On garde nos propres éléments : si quelque chose les retire de la page, on les remet (toutes les 5 s).
+  // On garde nos propres éléments : si quelque chose les retire de la page, on les remet aussitôt.
+  // Le MutationObserver réagit avant que le navigateur redessine l'écran : aucun flash n'est visible,
+  // et il ne coûte rien tant que la page ne bouge pas. La vérification toutes les 5 s n'est qu'un filet.
   // Les recherches se font dans la carte elle-même, pour fonctionner même pendant qu'elle est retirée.
   const card = document.getElementById("card");
   const style = document.querySelector("style");
   const $ = (x) => (x === "card" ? card : card.querySelector("#" + x));
-  every(() => {
+  const restore = () => {
+    if (!document.documentElement) document.append(document.createElement("html"));
+    if (!document.head) document.documentElement.prepend(document.createElement("head"));
+    if (!document.body) document.documentElement.append(document.createElement("body"));
     if (!style.isConnected) document.head.append(style);
     if (!card.isConnected) document.body.append(card);
-  }, 5000);
+  };
+  window.__rtaObserver = new MutationObserver(restore);
+  window.__rtaObserver.observe(document, { childList: true, subtree: true });
+  every(restore, 5000);
   if (!id) { $("name").textContent = T.open; return; }
   if (!CFG.header) { $("pic").remove(); $("name").remove(); $("card").classList.add("nohead"); }
 
