@@ -209,7 +209,7 @@ function build() {
     // En local (http) lucksack ne peut pas charger le fichier : favori autonome, sans mise à jour automatique.
     $("bm").href = "javascript:" + encodeURIComponent(location.protocol === "https:"
       ? `(${loader})(${JSON.stringify(cfg)},${JSON.stringify(src)},${JSON.stringify(code)})`
-      : code.replace(/^\s*\/\/.*$/gm, "").replace("/*CFG*/{}", JSON.stringify(cfg)));
+      : code.replace(/^\s*\/\/.*$/gm, "").replace("/*CFG*/{}", () => JSON.stringify(cfg)));
   }
   preview(cfg);
 }
@@ -223,7 +223,7 @@ function preview(cfg) {
   f.id = "pv"; f.className = "pv"; f.title = $("pv").title;
   $("pv").replaceWith(f);
   const pcfg = { ...cfg, demo: structuredClone(demo), scale: 2, bg: "card", rotateSec: Math.min(cfg.rotateSec, 6), pollSec: 3600 };
-  f.contentWindow.eval(code.replace(/^\s*\/\/.*$/gm, "").replace("/*CFG*/{}", JSON.stringify(pcfg)));
+  f.contentWindow.eval(code.replace(/^\s*\/\/.*$/gm, "").replace("/*CFG*/{}", () => JSON.stringify(pcfg)));
   f.style.height = f.contentDocument.body.scrollHeight + "px"; // suit la hauteur réelle (bandeau fin sans panneau)
 }
 

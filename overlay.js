@@ -241,7 +241,8 @@
         const code = r.ok && (await r.text());
         if (!code || code === window.__rtaCode) return;
         window.__rtaCode = code;
-        (0, eval)(code.replace(/^\s*\/\/.*$/gm, "").replace("/*CFG*/{}", "window.__rtaCFG"));
+        // Repère écrit en deux morceaux : il ne doit apparaître qu'une fois dans ce fichier, tout à la fin.
+        (0, eval)(code.replace(/^\s*\/\/.*$/gm, "").replace("/*CFG*" + "/{}", "window.__rtaCFG"));
       } catch { /* site injoignable : on garde la version actuelle */ }
     }, 10 * 60e3);
   }
