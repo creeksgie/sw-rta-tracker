@@ -33,6 +33,7 @@
   /* index.html#shot : seulement l'aperçu, pour générer la capture du README */
   body.shot { margin: 0; padding: 0; max-width: none; } body.shot > :not(.stage, script) { display: none !important; }
   body.shot .stage { margin: 0; border-radius: 0; padding: 40px 30px; } body.shot .stage p { display: none; }
+  pre.flags { white-space: pre-wrap; word-break: break-all; background: #0b1020; border: 1px solid #2a3447; border-radius: 8px; padding: 8px 10px; margin: 8px 0 6px; font-size: 12px; }
 </style>
 </head>
 <body class="fr">
@@ -81,10 +82,30 @@
 </section>
 
 <section>
-  <h2><span class="n">2</span><span data-l="fr">Ajoute le bouton à tes favoris</span><span data-l="en">Add the button to your bookmarks</span></h2>
+  <h2><span class="n">2</span><span data-l="fr">Crée la fenêtre Chrome de l'overlay (une seule fois)</span><span data-l="en">Create the overlay's Chrome window (once)</span></h2>
+  <p class="muted">
+    <span data-l="fr">Chrome arrête de redessiner une fenêtre entièrement cachée derrière le jeu : la carte resterait figée dans OBS. Ce raccourci ouvre une fenêtre Chrome à part, où ce comportement est désactivé. Ton Chrome habituel n'est pas modifié. <b>Sur Firefox, pas besoin : passe à l'étape 3.</b></span>
+    <span data-l="en">Chrome stops redrawing a window that is fully hidden behind the game: the card would freeze in OBS. This shortcut opens a separate Chrome window where that behavior is turned off. Your usual Chrome is not changed. <b>On Firefox you don't need this: skip to step 3.</b></span>
+  </p>
   <ol>
-    <li><span data-l="fr">Affiche la barre de favoris de Chrome : <kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>B</kbd>.</span>
-        <span data-l="en">Show Chrome's bookmarks bar: <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd>.</span></li>
+    <li><span data-l="fr">Sur le bureau, clic droit sur ton raccourci <b>Google Chrome</b> → <b>Copier</b>, puis clic droit sur le bureau → <b>Coller</b>. (Pas de raccourci sur le bureau ? Menu Démarrer → clic droit sur Chrome → <b>Ouvrir l'emplacement du fichier</b>, et copie-le depuis là.)</span>
+        <span data-l="en">On the desktop, right-click your <b>Google Chrome</b> shortcut → <b>Copy</b>, then right-click the desktop → <b>Paste</b>. (No desktop shortcut? Start menu → right-click Chrome → <b>Open file location</b>, and copy it from there.)</span></li>
+    <li><span data-l="fr">Clic droit sur la copie → <b>Propriétés</b> → onglet <b>Raccourci</b>. Dans <b>Cible</b>, clique tout à la fin (après le guillemet), ajoute un espace et colle ce texte :</span>
+        <span data-l="en">Right-click the copy → <b>Properties</b> → <b>Shortcut</b> tab. In <b>Target</b>, click at the very end (after the quote), add a space and paste this text:</span>
+        <pre class="flags"><code id="flags">--user-data-dir="%LOCALAPPDATA%\RTA-Overlay" --disable-backgrounding-occluded-windows --disable-background-timer-throttling --disable-renderer-backgrounding --no-first-run --no-default-browser-check https://lucksack.gg</code></pre>
+        <button type="button" id="copyflags"><span data-l="fr">Copier</span><span data-l="en">Copy</span></button></li>
+    <li><span data-l="fr">Onglet <b>Général</b> : renomme-le <b>RTA Overlay</b>, puis <b>OK</b>.</span>
+        <span data-l="en"><b>General</b> tab: rename it <b>RTA Overlay</b>, then <b>OK</b>.</span></li>
+    <li><span data-l="fr">Ouvre ce raccourci : une fenêtre Chrome toute neuve s'ouvre, sans tes favoris ni tes comptes. C'est normal, c'est celle de l'overlay. <b>Ouvre cette page dedans</b> pour la suite.</span>
+        <span data-l="en">Open this shortcut: a brand-new Chrome window opens, without your bookmarks or accounts. That's expected, it's the overlay's window. <b>Open this page in it</b> for the next steps.</span></li>
+  </ol>
+</section>
+
+<section>
+  <h2><span class="n">3</span><span data-l="fr">Ajoute le bouton à tes favoris</span><span data-l="en">Add the button to your bookmarks</span></h2>
+  <ol>
+    <li><span data-l="fr">Dans la fenêtre <b>RTA Overlay</b>, affiche la barre de favoris : <kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>B</kbd>.</span>
+        <span data-l="en">In the <b>RTA Overlay</b> window, show the bookmarks bar: <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd>.</span></li>
     <li><span data-l="fr">Glisse ce bouton jaune dans la barre de favoris (ne clique pas dessus ici) :</span>
         <span data-l="en">Drag this yellow button onto the bookmarks bar (don't click it here):</span><br>
         <a class="bm" id="bm" href="#">RTA Overlay</a></li>
@@ -94,10 +115,10 @@
 </section>
 
 <section>
-  <h2><span class="n">3</span><span data-l="fr">Lance l'overlay</span><span data-l="en">Start the overlay</span></h2>
+  <h2><span class="n">4</span><span data-l="fr">Lance l'overlay</span><span data-l="en">Start the overlay</span></h2>
   <ol>
-    <li><span data-l="fr">Ouvre une <b>nouvelle fenêtre</b> Chrome (<kbd>Ctrl</kbd> + <kbd>N</kbd>) et va sur ta page joueur <a href="https://lucksack.gg" target="_blank">lucksack.gg</a> (cherche ton pseudo).</span>
-        <span data-l="en">Open a <b>new</b> Chrome <b>window</b> (<kbd>Ctrl</kbd> + <kbd>N</kbd>) and go to your <a href="https://lucksack.gg" target="_blank">lucksack.gg</a> player page (search your name).</span></li>
+    <li><span data-l="fr">Ouvre le raccourci <b>RTA Overlay</b> (sur Firefox : une nouvelle fenêtre, <kbd>Ctrl</kbd> + <kbd>N</kbd>) et va sur ta page joueur <a href="https://lucksack.gg" target="_blank">lucksack.gg</a> (cherche ton pseudo).</span>
+        <span data-l="en">Open the <b>RTA Overlay</b> shortcut (on Firefox: a new window, <kbd>Ctrl</kbd> + <kbd>N</kbd>) and go to your <a href="https://lucksack.gg" target="_blank">lucksack.gg</a> player page (search your name).</span></li>
     <li><span data-l="fr">Clique sur le favori <b>RTA Overlay</b> : la page devient la carte.</span>
         <span data-l="en">Click the <b>RTA Overlay</b> bookmark: the page turns into the card.</span></li>
     <li><span data-l="fr">Laisse cette fenêtre ouverte pendant le stream. Elle peut être cachée derrière le jeu, mais pas réduite dans la barre des tâches.</span>
@@ -106,7 +127,7 @@
 </section>
 
 <section>
-  <h2><span class="n">4</span><span data-l="fr">Ajoute-la dans OBS</span><span data-l="en">Add it to OBS</span></h2>
+  <h2><span class="n">5</span><span data-l="fr">Ajoute-la dans OBS</span><span data-l="en">Add it to OBS</span></h2>
   <ol>
     <li><span data-l="fr">Dans ta scène : <b>Sources</b> → <b>+</b> → <b>Capture de fenêtre</b> → OK.</span>
         <span data-l="en">In your scene: <b>Sources</b> → <b>+</b> → <b>Window Capture</b> → OK.</span></li>
@@ -170,6 +191,7 @@ function downloadMask() {
   a.click();
 }
 $("mask").onclick = $("mask2").onclick = downloadMask;
+$("copyflags").onclick = () => navigator.clipboard.writeText($("flags").textContent);
 
 function setLang(l) {
   document.body.className = l + (location.hash === "#shot" ? " shot" : "");

@@ -18,6 +18,9 @@ Gratuit, rien à installer, prêt en 5 minutes. / Free, nothing to install, read
 - `overlay.js` : le code du favori. Lancé sur la page joueur `lucksack.gg/player/<ID>` du streamer, il remplace
   l'affichage par une carte compacte (340 × 96, rendue en x2 pour rester nette dans OBS) et relit toutes les 30 s
   l'API publique de lucksack — les mêmes appels que la page elle-même fait à son chargement.
+- Sous Chrome, l'overlay se lance dans une fenêtre dédiée, ouverte par un raccourci avec
+  `--disable-backgrounding-occluded-windows` (et options voisines) : sinon Chrome cesse de redessiner la fenêtre
+  quand le jeu la recouvre entièrement, et la carte se fige dans OBS. Firefox n'en a pas besoin.
 - Tout tourne **dans le navigateur du streamer** : pas de serveur, pas de compte, aucune donnée ne passe par ce projet.
 - Dans OBS : capture de fenêtre → filtre *Rogner/Remplir* (le fond magenta sert de repère pour rogner pile au bord)
   → filtre *Masque d'image/Mélange* avec le masque PNG fourni pour les coins arrondis.
