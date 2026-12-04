@@ -167,7 +167,7 @@
       : url.includes("/summary") ? D.summary : url.includes("/matches") ? { matches: D.matches }
       : url.includes("/picks") ? D.picks : D.catalog
     : async (url) => {
-      const r = await fetch(url.startsWith("http") ? url : API + url);
+      const r = await fetch(url.startsWith("http") ? url : API + url, { cache: "no-store" }); // lucksack autorise 60 s de cache : on veut le dernier résultat
       if (!r.ok) throw new Error(url.split("?")[0] + " → " + r.status);
       return r.json();
     };
