@@ -58,6 +58,9 @@
   <label class="opt"><input type="checkbox" id="estimate" checked>
     <span data-l="fr">Score estimé après la dernière partie (lucksack donne le score d'avant la partie)</span>
     <span data-l="en">Estimated score after the last game (lucksack gives the score from before the game)</span></label>
+  <label class="opt"><input type="checkbox" id="session" checked>
+    <span data-l="fr">Panneau : points gagnés ou perdus sur la session avec la courbe du score. Une session, ce sont les parties des 6 dernières heures : elle n'est pas coupée à minuit (pareil pour le bilan et la barre des parties)</span>
+    <span data-l="en">Panel: points won or lost this session with the score curve. A session is the games from the last 6 hours: it isn't cut at midnight (same for the record and the games bar)</span></label>
   <label class="opt"><input type="checkbox" id="season" checked>
     <span data-l="fr">Panneau : bilan de la saison, winrate, rang</span><span data-l="en">Panel: season record, win rate, rank</span></label>
   <label class="opt"><input type="checkbox" id="mobs" checked>
@@ -184,7 +187,7 @@
 
 <script>
 const $ = (id) => document.getElementById(id);
-const opts = ["header", "estimate", "season", "mobs", "draft", "rotateSec", "lang", "bg", "scale", "obs", "obsPass", "obsPort"];
+const opts = ["header", "estimate", "session", "season", "mobs", "draft", "rotateSec", "lang", "bg", "scale", "obs", "obsPass", "obsPort"];
 let code = "";
 
 const saved = JSON.parse(localStorage.getItem("rta-opts") || "{}");
@@ -197,7 +200,7 @@ if (!$("bg").value) $("bg").value = "guide"; // anciennes options retirées
 // Hauteur de la carte : 96 px avec panneaux, 46 px en bandeau fin (aucun panneau coché).
 const CARD = { w: 340, h: 96, hMini: 46, r: 10 };
 function downloadMask() {
-  const mini = !["season", "mobs", "draft"].some((k) => $(k).checked);
+  const mini = !["session", "season", "mobs", "draft"].some((k) => $(k).checked);
   const c = { ...CARD, h: mini ? CARD.hMini : CARD.h }, k = 4;
   const cv = document.createElement("canvas");
   cv.width = c.w * k; cv.height = c.h * k;
@@ -250,7 +253,7 @@ function build() {
   // Relais OBS : adresse de live.html avec les options d'affichage (le fond y est toujours transparent).
   const { obs, bg, ...live } = cfg;
   $("liveurl").textContent = new URL("live.html", location.href).href + "#" + encodeURIComponent(JSON.stringify(live));
-  const mini = !cfg.season && !cfg.mobs && !cfg.draft, k = Number(cfg.scale) || 2;
+  const mini = !cfg.session && !cfg.season && !cfg.mobs && !cfg.draft, k = Number(cfg.scale) || 2;
   // +4 px : la bordure de la carte (1 px en haut et en bas) et un peu de marge, sinon OBS affiche des barres de défilement.
   $("livesize").textContent = `${CARD.w * k} × ${((mini ? CARD.hMini : CARD.h) + 4) * k}`;
   preview(cfg);

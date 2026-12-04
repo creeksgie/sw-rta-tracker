@@ -9,7 +9,7 @@
   (window.__rtaTimers || []).forEach(clearInterval);
   const timers = (window.__rtaTimers = []);
   const every = (fn, ms) => timers.push(setInterval(fn, ms));
-  CFG = Object.assign({ lang: "fr", header: true, estimate: true, rotateSec: 15, season: true, mobs: true, draft: true, pollSec: 30, bg: "guide", scale: 2 }, CFG);
+  CFG = Object.assign({ lang: "fr", header: true, estimate: true, rotateSec: 15, session: true, season: true, mobs: true, draft: true, pollSec: 30, bg: "guide", scale: 2 }, CFG);
   // Rendu agrandi (x2 par défaut) : le streamer réduit la source dans OBS, ce qui reste net.
   const SCALE = [1, 2, 3].includes(Number(CFG.scale)) ? Number(CFG.scale) : 2;
   // Fond uni (magenta par défaut) que le streamer retire dans OBS avec le filtre « Clé de couleur » :
@@ -24,8 +24,8 @@
   const FLAT = !CLEAR && !/^#[0-9a-f]{6}$/i.test(CFG.bg);
   const BG = CLEAR ? "transparent" : !FLAT ? CFG.bg : CFG.bg === "card" ? "#0f172a" : "#ff00ff";
   const T = {
-    fr: { season: "S", W: "V", L: "D", win: "VICTOIRE", loss: "DÉFAITE", vs: "vs", today: "Aujourd'hui", est: "Score estimé après la dernière partie", open: "Ouvre une page lucksack.gg/player/…", obsOk: "envoyé à OBS", obsKo: "OBS non connecté (OBS ouvert ? WebSocket activé ? mot de passe ?)", apiKo: "erreur lucksack" },
-    en: { season: "S", W: "W", L: "L", win: "VICTORY", loss: "DEFEAT", vs: "vs", today: "Today", est: "Estimated score after the last game", open: "Open a lucksack.gg/player/… page", obsOk: "sent to OBS", obsKo: "OBS not connected (OBS open? WebSocket enabled? password?)", apiKo: "lucksack error" },
+    fr: { session: "Session", noGame: "Pas encore de partie", sessTip: "Points gagnés depuis le début de la session (parties des 6 dernières heures)", season: "S", W: "V", L: "D", win: "VICTOIRE", loss: "DÉFAITE", vs: "vs", today: "Session : parties des 6 dernières heures", est: "Score estimé après la dernière partie", open: "Ouvre une page lucksack.gg/player/…", obsOk: "envoyé à OBS", obsKo: "OBS non connecté (OBS ouvert ? WebSocket activé ? mot de passe ?)", apiKo: "erreur lucksack" },
+    en: { session: "Session", noGame: "No game yet", sessTip: "Points won since the session started (games from the last 6 hours)", season: "S", W: "W", L: "L", win: "VICTORY", loss: "DEFEAT", vs: "vs", today: "Session: games from the last 6 hours", est: "Estimated score after the last game", open: "Open a lucksack.gg/player/… page", obsOk: "sent to OBS", obsKo: "OBS not connected (OBS open? WebSocket enabled? password?)", apiKo: "lucksack error" },
   }[CFG.lang === "en" ? "en" : "fr"];
   const id = CFG.demo ? "demo" : CFG.relay ? "relay" : (location.pathname.match(/\/player\/(\d+)/) || [])[1];
   const API = "https://api.lucksack.gg";
@@ -70,6 +70,10 @@
     .panel{position:relative;height:44px;margin:6px 10px 8px}
     .slide{position:absolute;inset:0;opacity:0;transition:opacity .6s;display:flex;align-items:center}
     .slide.on{opacity:1}
+    .sess{width:100%;display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);white-space:nowrap}
+    .sess .gain{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--fg)}
+    .sess .from{font-variant-numeric:tabular-nums}
+    .sess svg{flex:1;min-width:0;height:32px;overflow:visible}
     .season{width:100%;display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
     .season b{color:var(--fg);font-variant-numeric:tabular-nums}
     .mobs{width:100%;display:flex;justify-content:space-between}
@@ -228,6 +232,8 @@
     $("panel").appendChild(el);
     slides.push(el);
   };
+  // Session : points gagnés depuis le début de la session, avec la courbe du score
+  if (CFG.session) addSlide(`<div class="sess" title="${T.sessTip}"><span>${T.session}</span><b class="gain" id="xgain">–</b><span class="from" id="xfrom"></span><svg id="xline" viewBox="0 0 100 32" preserveAspectRatio="none"></svg></div>`);
   if (CFG.season) addSlide(`<div class="season"><span id="sname"></span><b id="srec">–</b><b id="swr">–</b><b id="srank">–</b></div>`);
   if (CFG.mobs) addSlide(`<div class="mobs" id="mobs"></div>`);
   if (CFG.draft) addSlide(`<div class="dwrap"><div class="dhead" id="dhead"></div><div class="draft"><div class="team" id="dmy"></div><span class="vs">VS</span><div class="team" id="dop"></div></div></div>`);
@@ -250,7 +256,8 @@
       if (!r.ok) throw new Error(url.split("?")[0] + " → " + r.status);
       return r.json();
     };
-  let season = null, catalog = null, shownToday = null;
+  let season = null, catalog = null, shownGames = null;
+  const SESSION = 6 * 3600e3; // durée de la fenêtre glissante d'une session
   const img = (mid) => (catalog?.[mid] ? IMG + catalog[mid].image : "");
 
   // Score après la dernière partie. Le gain / la perte dépend du rang (ex. +7 / -7 en Guardian),
@@ -309,31 +316,50 @@
       $("est").innerHTML = e ? `≈<span class="${e.delta >= 0 ? "up" : "down"}">${e.score}</span>` : "";
       $("est").title = T.est;
 
-      const midnight = new Date(); midnight.setHours(0, 0, 0, 0);
-      const today = matches.filter((x) => new Date(x.battle_time) >= midnight).reverse(); // plus ancienne d'abord
-      const w = today.filter((x) => x.won).length;
-      $("today").innerHTML = `<span class="w">${w}${T.W}</span>-<span class="l">${today.length - w}${T.L}</span>`;
+      // Session : les parties des 6 dernières heures, en fenêtre glissante. Contrairement à « depuis minuit »,
+      // une session qui passe minuit n'est pas coupée, et 6 h suffisent à couvrir un stream sans déborder sur
+      // celui du lendemain (même s'il commence plus tôt).
+      const games = matches.filter((x) => Date.now() - new Date(x.battle_time) <= SESSION).reverse(); // plus ancienne d'abord
+      const w = games.filter((x) => x.won).length;
+      $("today").innerHTML = `<span class="w">${w}${T.W}</span>-<span class="l">${games.length - w}${T.L}</span>`;
 
       let n = 0;
       for (const x of matches) { if (x.won !== last?.won) break; n++; }
       $("streak").className = "streak " + (last?.won ? "sw" : "sl");
       $("streak").textContent = last ? `${n}${last.won ? T.W : T.L}` : "";
 
-      // Barre fine en bas : un segment par partie du jour
+      // Barre fine en bas : un segment par partie de la session
       const bar = $("bar");
-      if (bar.children.length > today.length) bar.innerHTML = ""; // nouveau jour
-      for (const x of today.slice(bar.children.length)) {
+      if (bar.children.length > games.length) bar.innerHTML = ""; // nouvelle session
+      for (const x of games.slice(bar.children.length)) {
         const el = document.createElement("span");
         el.className = x.won ? "bw" : "bl";
         bar.appendChild(el);
       }
-      if (shownToday !== null && today.length > shownToday) {
+      if (shownGames !== null && games.length > shownGames) {
         const card = $("card");
-        card.style.setProperty("--c", today.at(-1).won ? "var(--win)" : "var(--loss)");
+        card.style.setProperty("--c", games.at(-1).won ? "var(--win)" : "var(--loss)");
         card.classList.remove("flash"); void card.offsetWidth; card.classList.add("flash");
       }
-      shownToday = today.length;
+      shownGames = games.length;
 
+      if (CFG.session) {
+        // Score avant la première partie de la session → score actuel (estimé après la dernière partie si possible).
+        // lucksack donne le score d'avant chaque partie : la courbe va d'une partie à l'autre, puis à l'estimation.
+        const est = estimate(matches), pts = games.map((x) => x.my_score);
+        if (games.length && est) pts.push(est.score);
+        const d = pts.length ? pts.at(-1) - pts[0] : 0, approx = games.length && est ? "≈" : "";
+        $("xgain").className = "gain " + (d > 0 ? "up" : d < 0 ? "down" : "");
+        $("xgain").textContent = games.length ? `${approx}${d > 0 ? "+" : ""}${d}` : "–";
+        $("xfrom").textContent = games.length ? `${pts[0]} → ${approx}${pts.at(-1)}` : T.noGame;
+        if (pts.length > 1) {
+          const lo = Math.min(...pts), hi = Math.max(...pts), span = hi - lo || 1;
+          const y = (v) => (30 - ((v - lo) / span) * 28).toFixed(1), x = (i) => ((i / (pts.length - 1)) * 100).toFixed(1);
+          const col = d >= 0 ? "var(--win)" : "var(--loss)";
+          $("xline").innerHTML = `<line x1="0" x2="100" y1="${y(pts[0])}" y2="${y(pts[0])}" stroke="#475569" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`
+            + `<polyline points="${pts.map((v, i) => x(i) + "," + y(v)).join(" ")}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+        } else $("xline").innerHTML = "";
+      }
       if (CFG.season) {
         $("sname").textContent = `${T.season}${season}`;
         $("srec").innerHTML = `<span class="w">${s.total_wins}${T.W}</span> – <span class="l">${s.total_matches - s.total_wins}${T.L}</span>`;
