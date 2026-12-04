@@ -121,6 +121,10 @@
   // la carte restait figée. Il ne le fait jamais pour une page qui a une connexion WebRTC avec un canal de
   // données ouvert. On en ouvre donc une avec nous-mêmes, en local : pas de micro, pas de caméra, pas
   // d'autorisation, rien ne sort de l'ordinateur.
+  // Sécurité : les deux bouts (a et b) sont dans cette page, sans serveur STUN/TURN (aucune IP envoyée
+  // ailleurs), et aucune donnée n'est jamais envoyée dans le canal. Les clés de chiffrement de la
+  // connexion sont tirées au hasard et ne quittent pas la page : personne d'autre ne peut s'y brancher.
+  // Tout se ferme avec l'onglet. Sans effet gênant sur les autres navigateurs (Firefox…).
   (window.__rtaRTC || []).forEach((x) => x.close());
   async function keepAwake() {
     try {
