@@ -92,8 +92,8 @@
     <li><span data-l="fr">Glisse ce bouton jaune dans la barre de favoris (ne clique pas dessus ici) :</span>
         <span data-l="en">Drag this yellow button onto the bookmarks bar (don't click it here):</span><br>
         <a class="bm" id="bm" href="#">RTA Overlay</a></li>
-    <li><span data-l="fr">Tu changes une option plus tard ? Supprime l'ancien favori et glisse à nouveau le bouton.</span>
-        <span data-l="en">Changed an option later? Delete the old bookmark and drag the button again.</span></li>
+    <li><span data-l="fr">Les mises à jour de l'overlay arrivent toutes seules, même dans l'onglet déjà ouvert : rien à refaire. Seul un <b>changement d'option</b> demande de supprimer l'ancien favori et de glisser à nouveau le bouton.</span>
+        <span data-l="en">Overlay updates arrive by themselves, even in the tab that's already open: nothing to redo. Only <b>changing an option</b> requires deleting the old bookmark and dragging the button again.</span></li>
   </ol>
 </section>
 
@@ -185,11 +185,32 @@ document.querySelectorAll(".lang button").forEach((b) => (b.onclick = () => { se
 setLang(localStorage.getItem("rta-page-lang") || (navigator.language.startsWith("fr") ? "fr" : "en"));
 if (!("lang" in saved)) $("lang").value = document.documentElement.lang;
 
+// Le favori est un petit « chargeur » : à chaque lancement il récupère la dernière version d'overlay.js
+// sur ce site (une copie est intégrée en secours si le site ne répond pas), puis l'exécute avec les options.
+// Une page web ne peut pas modifier un favori : c'est donc le favori qui va chercher les mises à jour.
+const loader = async (CFG, SRC, EMBED) => {
+  window.__rtaCFG = CFG;
+  window.__rtaSRC = SRC;
+  let c = EMBED;
+  try {
+    const r = await fetch(SRC + "?t=" + Date.now(), { cache: "no-store" });
+    if (r.ok) c = await r.text();
+  } catch (e) {}
+  window.__rtaCode = c;
+  (0, eval)(c.replace(/^\s*\/\/.*$/gm, "").replace("/*CFG*/{}", "window.__rtaCFG"));
+};
+
 function build() {
   const cfg = {};
   for (const k of opts) cfg[k] = val($(k));
   localStorage.setItem("rta-opts", JSON.stringify(cfg));
-  if (code) $("bm").href = "javascript:" + encodeURIComponent(code.replace(/^\s*\/\/.*$/gm, "").replace("/*CFG*/{}", JSON.stringify(cfg)));
+  if (code) {
+    const src = new URL("overlay.js", location.href).href;
+    // En local (http) lucksack ne peut pas charger le fichier : favori autonome, sans mise à jour automatique.
+    $("bm").href = "javascript:" + encodeURIComponent(location.protocol === "https:"
+      ? `(${loader})(${JSON.stringify(cfg)},${JSON.stringify(src)},${JSON.stringify(code)})`
+      : code.replace(/^\s*\/\/.*$/gm, "").replace("/*CFG*/{}", JSON.stringify(cfg)));
+  }
   preview(cfg);
 }
 

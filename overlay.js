@@ -2,7 +2,13 @@
 // Remplace l'affichage par une carte compacte et relit l'API de lucksack régulièrement
 // (les mêmes appels que la page fait à son chargement), sans recharger l'affichage.
 // La page d'installation remplace le dernier argument (/*CFG*/{}) par les options choisies.
+// Le favori charge ce fichier depuis le site à chaque lancement (copie intégrée en secours si le site
+// ne répond pas), puis l'overlay vérifie toutes les 10 min s'il a changé et se relance tout seul.
 ((CFG) => {
+  // Une nouvelle version relancée dans le même onglet arrête les minuteries de la précédente.
+  (window.__rtaTimers || []).forEach(clearInterval);
+  const timers = (window.__rtaTimers = []);
+  const every = (fn, ms) => timers.push(setInterval(fn, ms));
   CFG = Object.assign({ lang: "fr", header: true, estimate: true, rotateSec: 15, season: true, mobs: true, draft: true, pollSec: 30, bg: "guide", scale: 2 }, CFG);
   // Rendu agrandi (x2 par défaut) : le streamer réduit la source dans OBS, ce qui reste net.
   const SCALE = [1, 2, 3].includes(Number(CFG.scale)) ? Number(CFG.scale) : 2;
@@ -217,12 +223,26 @@
 
   if (slides.length > 1) {
     let i = 0;
-    setInterval(() => {
+    every(() => {
       slides[i].classList.remove("on");
       i = (i + 1) % slides.length;
       slides[i].classList.add("on");
     }, Math.max(5, CFG.rotateSec) * 1000);
   }
   update();
-  setInterval(update, Math.max(30, CFG.pollSec) * 1000);
+  every(update, Math.max(30, CFG.pollSec) * 1000);
+
+  // Mise à jour automatique (uniquement quand lancé par le favori « chargeur ») : si overlay.js a changé
+  // sur le site, on relance la nouvelle version dans l'onglet, avec les mêmes options.
+  if (window.__rtaSRC && !CFG.demo) {
+    every(async () => {
+      try {
+        const r = await fetch(window.__rtaSRC + "?t=" + Date.now(), { cache: "no-store" });
+        const code = r.ok && (await r.text());
+        if (!code || code === window.__rtaCode) return;
+        window.__rtaCode = code;
+        (0, eval)(code.replace(/^\s*\/\/.*$/gm, "").replace("/*CFG*/{}", "window.__rtaCFG"));
+      } catch { /* site injoignable : on garde la version actuelle */ }
+    }, 10 * 60e3);
+  }
 })(/*CFG*/{});
