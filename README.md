@@ -1,45 +1,44 @@
 # RTA Overlay – Summoners War
 
-<p align="center"><img src="docs/preview.webp" alt="Aperçu de la carte RTA Overlay" width="570"></p>
+<p align="center"><img src="docs/preview.webp" alt="RTA Overlay card preview" width="570"></p>
 
-**FR** · Overlay OBS gratuit pour les streamers RTA de Summoners War : rang, score, bilan et points gagnés sur la session, série en cours,
-bande des parties de la session, monstres les plus joués et dernière draft. Mis à jour automatiquement après chaque partie.
+Free OBS overlay for Summoners War RTA streamers: rank, score, session record and points won, current streak,
+session games bar, most played monsters and last draft. Updates automatically after every game.
 
-**EN** · Free OBS overlay for Summoners War RTA streamers: rank, score, session record and points won, current streak, session
-games bar, most played monsters and last draft. Updates automatically after every game.
+### ➡️ [Get the overlay](https://creeksgie.github.io/sw-rta-tracker/)
 
-### ➡️ [Installer l'overlay / Get the overlay](https://creeksgie.github.io/sw-rta-tracker/)
+Free, nothing to install, ready in 5 minutes. The setup page is available in English and French.
 
-Gratuit, rien à installer, prêt en 5 minutes. / Free, nothing to install, ready in 5 minutes.
+## How it works
 
-## Fonctionnement / How it works
+- `index.html`: setup page (EN/FR). The streamer picks their options and drags a **bookmark** into their browser.
+- `overlay.js`: the bookmark's code. Run on the streamer's `lucksack.gg/player/<ID>` page, it reads lucksack's public
+  API every 30 s — the same calls the page itself makes when it loads — and builds a compact card
+  (340 × 96, rendered at 2x to stay sharp in OBS).
+- The data is sent to **OBS's built-in WebSocket server** (OBS 28+, `BroadcastCustomEvent` on `ws://127.0.0.1:4455`).
+  `live.html`, opened in an OBS *Browser* source, receives it and draws the card with the same `overlay.js`, on a
+  transparent background. The lucksack page is left as is (a small badge shows the connection status) and the tab can
+  stay in the background or minimized: only its script needs to run (a local WebRTC connection keeps Chrome from
+  pausing it), the browser doesn't have to draw it.
+- Everything runs **on the streamer's PC**: no server, no account, no data goes through this project.
+- Without the WebSocket: the bookmark turns the page into the card, captured with an OBS window capture (Firefox
+  only — Chrome stops drawing a covered window and the card freezes), a *Crop/Pad* filter (the magenta background
+  is a guide) and a PNG mask for the rounded corners.
 
-- `index.html` : page d'installation (FR/EN). Le streamer choisit ses options et glisse un **favori** dans son navigateur.
-- `overlay.js` : le code du favori. Lancé sur la page joueur `lucksack.gg/player/<ID>` du streamer, il remplace
-  l'affichage par une carte compacte (340 × 96, rendue en x2 pour rester nette dans OBS) et relit toutes les 30 s
-  l'API publique de lucksack — les mêmes appels que la page elle-même fait à son chargement.
-- Les données sont ensuite envoyées au **serveur WebSocket intégré à OBS** (OBS 28+, `BroadcastCustomEvent` sur
-  `ws://127.0.0.1:4455`) ; `live.html`, ouvert dans une source *Navigateur* d'OBS, les reçoit et dessine la carte avec
-  le même `overlay.js`, sur fond transparent. L'onglet lucksack peut donc rester caché ou réduit : seul son script
-  doit tourner (une connexion WebRTC locale empêche Chrome de le mettre en pause), plus besoin qu'il soit dessiné.
-- Tout tourne **sur le PC du streamer** : pas de serveur, pas de compte, aucune donnée ne passe par ce projet.
-- Sans WebSocket : capture de la fenêtre (Firefox uniquement — Chrome cesse de dessiner une fenêtre recouverte et la
-  carte se fige), filtre *Rogner/Remplir* (le fond magenta sert de repère) et masque PNG pour les coins arrondis.
+The score shown by lucksack is the one from before the last game; next to it, the overlay shows an estimate (“≈”) of
+the score after that game: the most frequent gain (or loss) over the last 5 wins (or losses) played at the current
+rank. A session is the games from the last 6 hours (sliding window: it isn't cut at midnight and doesn't spill over
+into the next day's stream).
 
-Le score affiché par lucksack est celui du début de la dernière partie ; l'overlay affiche à côté une estimation
-(« ≈ ») du score après cette partie : le gain (ou la perte) le plus fréquent sur ses 5 dernières victoires (ou défaites),
-jouées au même rang qu'aujourd'hui. Une session regroupe les parties des 6 dernières heures (fenêtre glissante :
-elle n'est pas coupée à minuit et ne déborde pas sur le stream du lendemain).
-
-## Développement
+## Development
 
 ```
 node dev-server.js   # http://localhost:3000
 ```
 
-`demo.json` contient un instantané de vraies données pour l'aperçu de la page. `index.html#shot` n'affiche que
-l'aperçu (utile pour régénérer `docs/preview.*`).
+`demo.json` holds a snapshot of real data for the setup page preview. `index.html#shot` shows only the preview
+(handy to regenerate `docs/preview.*`).
 
-## Crédits
+## Credits
 
-Données : [lucksack.gg](https://lucksack.gg). Projet non affilié à lucksack ni à Com2uS.
+Data: [lucksack.gg](https://lucksack.gg). Not affiliated with lucksack or Com2uS.
