@@ -1,12 +1,16 @@
 # RTA Overlay – Summoners War
 
+<p align="center"><img src="docs/preview.webp" alt="Aperçu de la carte RTA Overlay" width="570"></p>
+
 **FR** · Overlay OBS gratuit pour les streamers RTA de Summoners War : rang, score, bilan du jour, série en cours,
 bande des parties du jour, monstres les plus joués et dernière draft. Mis à jour automatiquement après chaque partie.
 
 **EN** · Free OBS overlay for Summoners War RTA streamers: rank, score, today's record, current streak, today's
 games bar, most played monsters and last draft. Updates automatically after every game.
 
-➡️ **Installation : page d'accueil du site (GitHub Pages) / Setup: the site's home page (GitHub Pages)**
+### ➡️ [Installer l'overlay / Get the overlay](https://creeksgie.github.io/sw-rta-tracker/)
+
+Gratuit, rien à installer, prêt en 5 minutes. / Free, nothing to install, ready in 5 minutes.
 
 ## Fonctionnement / How it works
 
@@ -26,6 +30,9 @@ Le score affiché par lucksack est celui du début de la dernière partie ; l'ov
 ```
 node dev-server.js   # http://localhost:3000
 ```
+
+`demo.json` contient un instantané de vraies données pour l'aperçu de la page. `index.html#shot` n'affiche que
+l'aperçu (utile pour régénérer `docs/preview.*`).
 
 ## Crédits
 

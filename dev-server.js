@@ -5,8 +5,8 @@ import { readFile } from "node:fs/promises";
 import { extname } from "node:path";
 
 const PORT = process.env.PORT || 3000;
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png" };
-const FILES = new Set(["/index.html", "/overlay.js"]);
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".png": "image/png" };
+const FILES = new Set(["/index.html", "/overlay.js", "/demo.json"]);
 
 http
   .createServer(async (req, res) => {

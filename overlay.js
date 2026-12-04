@@ -18,7 +18,7 @@
     fr: { season: "S", W: "V", L: "D", win: "VICTOIRE", loss: "DÉFAITE", vs: "vs", today: "Aujourd'hui", est: "Score estimé après la dernière partie", open: "Ouvre une page lucksack.gg/player/…" },
     en: { season: "S", W: "W", L: "L", win: "VICTORY", loss: "DEFEAT", vs: "vs", today: "Today", est: "Estimated score after the last game", open: "Open a lucksack.gg/player/… page" },
   }[CFG.lang === "en" ? "en" : "fr"];
-  const id = (location.pathname.match(/\/player\/(\d+)/) || [])[1];
+  const id = CFG.demo ? "demo" : (location.pathname.match(/\/player\/(\d+)/) || [])[1];
   const API = "https://api.lucksack.gg";
   const IMG = "https://static.lucksack.gg/images/monsters/";
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -101,11 +101,19 @@
   if (CFG.draft) addSlide(`<div class="dwrap"><div class="dhead" id="dhead"></div><div class="draft"><div class="team" id="dmy"></div><span class="vs">VS</span><div class="team" id="dop"></div></div></div>`);
   if (!slides.length) $("panel").style.display = "none";
 
-  const get = async (url) => {
-    const r = await fetch(url.startsWith("http") ? url : API + url);
-    if (!r.ok) throw new Error(url.split("?")[0] + " → " + r.status);
-    return r.json();
-  };
+  // Mode démo (aperçu de la page d'installation) : données figées au lieu de l'API,
+  // les 30 premières parties sont datées d'aujourd'hui pour remplir la barre.
+  const D = CFG.demo;
+  if (D) D.matches.forEach((x, i) => { if (i < 30) x.battle_time = new Date(Date.now() - i * 600e3).toISOString(); });
+  const get = D
+    ? async (url) => url.includes("/seasons") ? [{ is_active: true, season_number: D.season }]
+      : url.includes("/summary") ? D.summary : url.includes("/matches") ? { matches: D.matches }
+      : url.includes("/picks") ? D.picks : D.catalog
+    : async (url) => {
+      const r = await fetch(url.startsWith("http") ? url : API + url);
+      if (!r.ok) throw new Error(url.split("?")[0] + " → " + r.status);
+      return r.json();
+    };
   let season = null, catalog = null, shownToday = null;
   const img = (mid) => (catalog?.[mid] ? IMG + catalog[mid].image : "");
 

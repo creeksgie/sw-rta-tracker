@@ -26,6 +26,13 @@
   kbd { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font-size: 13px; }
   [data-l] { display: none; } body.fr [data-l=fr], body.en [data-l=en] { display: revert; }
   footer { margin-top: 28px; color: var(--muted); font-size: 13px; }
+  .stage { display: grid; place-items: center; padding: 34px 16px; margin-top: 18px; border-radius: 12px;
+    background: radial-gradient(ellipse at 20% 0%, #4c1d95 0%, transparent 55%), radial-gradient(ellipse at 90% 100%, #0e7490 0%, transparent 50%), #0b1020; }
+  .pv { width: 680px; height: 192px; border: 0; border-radius: 20px; zoom: .75; box-shadow: 0 10px 40px #000a; max-width: 100%; }
+  .stage p { margin: 14px 0 0; text-align: center; }
+  /* index.html#shot : seulement l'aperçu, pour générer la capture du README */
+  body.shot { margin: 0; padding: 0; max-width: none; } body.shot > :not(.stage, script) { display: none !important; }
+  body.shot .stage { margin: 0; border-radius: 0; padding: 40px 30px; } body.shot .stage p { display: none; }
 </style>
 </head>
 <body class="fr">
@@ -37,6 +44,14 @@
   <span data-l="fr">Une carte compacte pour ton stream Summoners War : rang, score, bilan du jour, série en cours, monstres les plus joués et dernière draft. Elle se met à jour toute seule après chaque partie. Gratuit, rien à installer.</span>
   <span data-l="en">A compact card for your Summoners War stream: rank, score, today's record, current streak, most played monsters and last draft. It updates by itself after every game. Free, nothing to install.</span>
 </p>
+
+<div class="stage">
+  <iframe id="pv" class="pv" title="Aperçu / Preview"></iframe>
+  <p class="muted">
+    <span data-l="fr">Aperçu en direct, avec de vraies données lucksack. Il suit les options choisies plus bas.</span>
+    <span data-l="en">Live preview with real lucksack data. It follows the options you pick below.</span>
+  </p>
+</div>
 
 <section>
   <h2><span class="n">1</span><span data-l="fr">Ce que tu veux afficher</span><span data-l="en">What to show</span></h2>
@@ -159,24 +174,39 @@ function downloadMask() {
 $("mask").onclick = $("mask2").onclick = downloadMask;
 
 function setLang(l) {
-  document.body.className = l;
+  document.body.className = l + (location.hash === "#shot" ? " shot" : "");
   document.documentElement.lang = l;
   document.querySelectorAll(".lang button").forEach((b) => b.classList.toggle("on", b.dataset.set === l));
   localStorage.setItem("rta-page-lang", l);
 }
 document.querySelectorAll(".lang button").forEach((b) => (b.onclick = () => { setLang(b.dataset.set); if (!saved.lang) { $("lang").value = b.dataset.set; build(); } }));
 setLang(localStorage.getItem("rta-page-lang") || (navigator.language.startsWith("fr") ? "fr" : "en"));
-if (!("lang" in saved)) $("lang").value = document.body.className;
+if (!("lang" in saved)) $("lang").value = document.documentElement.lang;
 
 function build() {
   const cfg = {};
   for (const k of opts) cfg[k] = val($(k));
   localStorage.setItem("rta-opts", JSON.stringify(cfg));
   if (code) $("bm").href = "javascript:" + encodeURIComponent(code.replace(/^\s*\/\/.*$/gm, "").replace("/*CFG*/{}", JSON.stringify(cfg)));
+  preview(cfg);
 }
+
+// Aperçu : le vrai code du favori, exécuté dans une iframe avec les données de demo.json.
+// On recrée l'iframe à chaque changement d'option (ce qui arrête aussi ses minuteries).
+let demo = null;
+function preview(cfg) {
+  if (!code || !demo) return;
+  const f = document.createElement("iframe");
+  f.id = "pv"; f.className = "pv"; f.title = $("pv").title;
+  $("pv").replaceWith(f);
+  const pcfg = { ...cfg, demo: structuredClone(demo), scale: 2, bg: "card", rotateSec: Math.min(cfg.rotateSec, 6), pollSec: 3600 };
+  f.contentWindow.eval(code.replace(/^\s*\/\/.*$/gm, "").replace("/*CFG*/{}", JSON.stringify(pcfg)));
+}
+
 document.querySelectorAll("input, select").forEach((i) => i.addEventListener("input", build));
 $("bm").addEventListener("click", (e) => e.preventDefault());
-fetch("overlay.js").then((r) => r.text()).then((t) => { code = t; build(); });
+Promise.all([fetch("overlay.js").then((r) => r.text()), fetch("demo.json").then((r) => r.json())])
+  .then(([t, d]) => { code = t; demo = d; build(); });
 build();
 </script>
 </body>
