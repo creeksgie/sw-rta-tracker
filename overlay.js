@@ -24,24 +24,30 @@
   const FLAT = !CLEAR && !/^#[0-9a-f]{6}$/i.test(CFG.bg);
   const BG = CLEAR ? "transparent" : !FLAT ? CFG.bg : CFG.bg === "card" ? "#0f172a" : "#ff00ff";
   const T = {
-    fr: { season: "S", W: "V", L: "D", win: "VICTOIRE", loss: "DÉFAITE", vs: "vs", today: "Aujourd'hui", est: "Score estimé après la dernière partie", open: "Ouvre une page lucksack.gg/player/…" },
-    en: { season: "S", W: "W", L: "L", win: "VICTORY", loss: "DEFEAT", vs: "vs", today: "Today", est: "Estimated score after the last game", open: "Open a lucksack.gg/player/… page" },
+    fr: { season: "S", W: "V", L: "D", win: "VICTOIRE", loss: "DÉFAITE", vs: "vs", today: "Aujourd'hui", est: "Score estimé après la dernière partie", open: "Ouvre une page lucksack.gg/player/…", obsOk: "envoyé à OBS", obsKo: "OBS non connecté (OBS ouvert ? WebSocket activé ? mot de passe ?)", apiKo: "erreur lucksack" },
+    en: { season: "S", W: "W", L: "L", win: "VICTORY", loss: "DEFEAT", vs: "vs", today: "Today", est: "Estimated score after the last game", open: "Open a lucksack.gg/player/… page", obsOk: "sent to OBS", obsKo: "OBS not connected (OBS open? WebSocket enabled? password?)", apiKo: "lucksack error" },
   }[CFG.lang === "en" ? "en" : "fr"];
   const id = CFG.demo ? "demo" : CFG.relay ? "relay" : (location.pathname.match(/\/player\/(\d+)/) || [])[1];
   const API = "https://api.lucksack.gg";
   const IMG = "https://static.lucksack.gg/images/monsters/";
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
+  // Mode OBS (favori avec CFG.obs) : la carte est dessinée par OBS (live.html), pas dans l'onglet. On laisse
+  // alors la page lucksack telle quelle : la carte est seulement calculée en mémoire, et un petit badge indique
+  // l'état. Sinon (capture de fenêtre), la page est remplacée par la carte.
+  const SEND = !!CFG.obs && !CFG.demo && !CFG.relay;
+
   // lucksack est une appli React (Next.js) qui pilote toute la page. Son code continue de tourner après
   // notre remplacement, et un de ses rafraîchissements peut vider le <body> (il ne restait alors que
   // le fond). On arrête donc toutes ses minuteries ; la carte est en plus surveillée plus bas.
-  const lastTimer = setTimeout(() => {});
-  for (let t = 1; t <= lastTimer; t++) { clearTimeout(t); clearInterval(t); }
-  timers.length = 0;
   window.__rtaObserver?.disconnect(); // version précédente relancée dans le même onglet : on la laisse partir
+  if (!SEND) {
+    const lastTimer = setTimeout(() => {});
+    for (let t = 1; t <= lastTimer; t++) { clearTimeout(t); clearInterval(t); }
+    timers.length = 0;
+  }
 
-  document.open();
-  document.write(`<!doctype html><html><head><meta charset="utf-8"><title>RTA live</title><style>
+  const STYLE = `<style>
     :root{--win:#4ade80;--loss:#f87171;--fg:#f1f5f9;--muted:#94a3b8;--gold:#fbbf24}
     *{box-sizing:border-box;margin:0}
     body{background:${BG};font-family:"Segoe UI",system-ui,sans-serif;color:var(--fg);padding:16px}
@@ -92,7 +98,8 @@
     @keyframes flash{from{box-shadow:inset 0 0 0 3px var(--c)}to{box-shadow:inset 0 0 0 0 transparent}}
     /* Disposition aérée : mêmes éléments, en plus grand */
     .nohead .score{margin-left:0}.nohead .today{margin-left:auto}
-  </style></head><body><div class="card${FLAT ? " flat" : ""}${CLEAR ? " clear" : ""}" id="card"><span class="errdot" id="err"></span>
+  </style>`;
+  const CARD = `<div class="card${FLAT ? " flat" : ""}${CLEAR ? " clear" : ""}" id="card"><span class="errdot" id="err"></span>
     <div class="top">
       <img id="pic" alt=""><span class="name" id="name">…</span>
       <span class="score" id="score">–</span><span class="est" id="est"></span>
@@ -100,14 +107,18 @@
     </div>
     <div class="panel" id="panel"></div>
     <div class="bar" id="bar"></div>
-  </div></body></html>`);
-  document.close();
+  </div>`;
+  if (!SEND) {
+    document.open();
+    document.write(`<!doctype html><html><head><meta charset="utf-8"><title>RTA live</title>${STYLE}</head><body>${CARD}</body></html>`);
+    document.close();
+  }
 
   // On garde nos propres éléments : si quelque chose les retire de la page, on les remet aussitôt.
   // Le MutationObserver réagit avant que le navigateur redessine l'écran : aucun flash n'est visible,
   // et il ne coûte rien tant que la page ne bouge pas. La vérification toutes les 5 s n'est qu'un filet.
   // Les recherches se font dans la carte elle-même, pour fonctionner même pendant qu'elle est retirée.
-  const card = document.getElementById("card");
+  const card = SEND ? Object.assign(document.createElement("template"), { innerHTML: CARD }).content.firstElementChild : document.getElementById("card");
   const style = document.querySelector("style");
   const $ = (x) => (x === "card" ? card : card.querySelector("#" + x));
   const restore = () => {
@@ -117,9 +128,27 @@
     if (!style.isConnected) document.head.append(style);
     if (!card.isConnected) document.body.append(card);
   };
-  window.__rtaObserver = new MutationObserver(restore);
-  window.__rtaObserver.observe(document, { childList: true, subtree: true });
-  every(restore, 5000);
+  if (!SEND) {
+    window.__rtaObserver = new MutationObserver(restore);
+    window.__rtaObserver.observe(document, { childList: true, subtree: true });
+    every(restore, 5000);
+  }
+
+  // Badge du mode OBS, en bas à droite de la page lucksack (remis en place s'il disparaît), et titre de l'onglet.
+  document.getElementById("rta-badge")?.remove();
+  const badge = Object.assign(document.createElement("div"), { id: "rta-badge" });
+  badge.style.cssText = "position:fixed;right:12px;bottom:12px;z-index:2147483647;background:#0f172a;color:#f1f5f9;border:1px solid #2a3447;border-radius:999px;padding:6px 12px;font:600 13px 'Segoe UI',system-ui,sans-serif;box-shadow:0 4px 16px #0008";
+  let apiErr = null;
+  const showStatus = () => {
+    if (!SEND) return;
+    const ok = obs?.ready && !apiErr;
+    badge.textContent = "RTA Overlay → " + (!id ? T.open : !obs?.ready ? "✗ " + T.obsKo : apiErr ? "✗ " + T.apiKo : "✓ " + T.obsOk);
+    badge.title = apiErr || "";
+    badge.style.borderColor = ok ? "#22c55e" : "#ef4444";
+    document.title = `RTA live · OBS ${ok ? "✓" : "✗"}`;
+    if (!badge.isConnected) document.body?.append(badge);
+  };
+  if (SEND) every(showStatus, 5000);
 
   // Chrome met en pause les pages qu'il juge invisibles (onglet en arrière-plan, fenêtre derrière le jeu) :
   // la carte restait figée. Il ne le fait jamais pour une page qui a une connexion WebRTC avec un canal de
@@ -172,7 +201,7 @@
           obs.ready = true;
           if (CFG.relay) obs.send({ kind: "hello" }); // demande à l'onglet de renvoyer ses données tout de suite
           else if (snap) obs.send(snap);
-          if (!CFG.relay) document.title = "RTA live · OBS ✓";
+          showStatus();
         } else if (op === 5 && d.eventType === "CustomEvent" && d.eventData?.rta) {
           const x = d.eventData;
           if (CFG.relay && x.kind === "data") { snap = x; snapAt = Date.now(); update(); }
@@ -181,13 +210,13 @@
       };
       ws.onclose = () => {
         obs.ready = false;
-        if (!CFG.relay) document.title = "RTA live · OBS ✗";
+        showStatus();
         if (window.__rtaWS === ws) setTimeout(connect, 5000); // une version relancée a pris la main : on s'arrête
       };
     };
     connect();
   }
-  if (!id) { $("name").textContent = T.open; return; }
+  if (!id) { $("name").textContent = T.open; showStatus(); return; }
   if (!CFG.header) { $("pic").remove(); $("name").remove(); $("card").classList.add("nohead"); }
 
   // Panneaux du bas, même hauteur, en rotation selon les options
@@ -323,14 +352,16 @@
         $("dop").innerHTML = team(last.opponent_monsters, last.opponent_leader, last.opponent_bans);
       }
       $("err").style.display = "none";
+      apiErr = null; showStatus();
     } catch (err) {
       $("err").style.display = "block";
       $("err").title = err.message;
+      apiErr = err.message; showStatus();
       console.error(err);
     }
   }
 
-  if (slides.length > 1) {
+  if (slides.length > 1 && !SEND) {
     let i = 0;
     every(() => {
       slides[i].classList.remove("on");

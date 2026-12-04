@@ -109,12 +109,12 @@
 <section>
   <h2><span class="n">4</span><span data-l="fr">Lance l'overlay</span><span data-l="en">Start the overlay</span></h2>
   <ol>
-    <li><span data-l="fr">Va sur ta page joueur <a href="https://lucksack.gg" target="_blank">lucksack.gg</a> (cherche ton pseudo) et clique sur le favori <b>RTA Overlay</b> : la page devient la carte.</span>
-        <span data-l="en">Go to your <a href="https://lucksack.gg" target="_blank">lucksack.gg</a> player page (search your name) and click the <b>RTA Overlay</b> bookmark: the page turns into the card.</span></li>
+    <li><span data-l="fr">Va sur ta page joueur <a href="https://lucksack.gg" target="_blank">lucksack.gg</a> (cherche ton pseudo) et clique sur le favori <b>RTA Overlay</b>. La page reste la même : un petit badge <b>RTA Overlay → ✓ envoyé à OBS</b> apparaît en bas à droite.</span>
+        <span data-l="en">Go to your <a href="https://lucksack.gg" target="_blank">lucksack.gg</a> player page (search your name) and click the <b>RTA Overlay</b> bookmark. The page stays the same: a small <b>RTA Overlay → ✓ sent to OBS</b> badge shows up in the bottom-right corner.</span></li>
     <li><span data-l="fr">Si le navigateur demande l'accès aux appareils de ton réseau local, clique sur <b>Autoriser</b> : c'est pour parler à OBS, sur ton PC.</span>
         <span data-l="en">If the browser asks for access to devices on your local network, click <b>Allow</b>: it's to talk to OBS, on your PC.</span></li>
-    <li><span data-l="fr">Le titre de l'onglet indique <b>RTA live · OBS ✓</b> quand tout est connecté (<b>✗</b> : OBS fermé, WebSocket pas activé ou mauvais mot de passe).</span>
-        <span data-l="en">The tab title shows <b>RTA live · OBS ✓</b> when everything is connected (<b>✗</b>: OBS closed, WebSocket not enabled or wrong password).</span></li>
+    <li><span data-l="fr">Avec <b>✗</b>, le badge dit ce qui ne va pas (OBS fermé, WebSocket pas activé, mauvais mot de passe…). Le titre de l'onglet indique aussi <b>RTA live · OBS ✓</b> ou <b>✗</b>.</span>
+        <span data-l="en">With <b>✗</b>, the badge tells what's wrong (OBS closed, WebSocket not enabled, wrong password…). The tab title also shows <b>RTA live · OBS ✓</b> or <b>✗</b>.</span></li>
     <li><span data-l="fr">Laisse cet onglet ouvert pendant le stream. Il peut rester en arrière-plan, ou dans une fenêtre réduite.</span>
         <span data-l="en">Keep this tab open during the stream. It can stay in the background, or in a minimized window.</span></li>
   </ol>
@@ -143,7 +143,7 @@
       <span data-l="en">The card is captured from a browser window. <b>Firefox</b> only: Chrome, Edge and Brave stop drawing it when the game covers it, and the card freezes.</span>
     </p>
     <label class="opt"><input type="checkbox" id="obs" checked>
-      <span data-l="fr">Envoyer les données à OBS (décoche si tu n'utilises pas le WebSocket)</span><span data-l="en">Send the data to OBS (untick if you don't use the WebSocket)</span></label>
+      <span data-l="fr"><b>Décoche</b> cette case : la carte s'affiche alors dans l'onglet au lieu d'être envoyée à OBS (puis glisse à nouveau le favori, étape 3)</span><span data-l="en"><b>Untick</b> this box: the card then shows in the tab instead of being sent to OBS (then drag the bookmark again, step 3)</span></label>
       <label class="opt">
         <span data-l="fr">Fond</span><span data-l="en">Background</span>
         <select id="bg">
