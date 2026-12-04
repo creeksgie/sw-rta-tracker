@@ -33,6 +33,8 @@
     body:has(.flat){padding:0}
     .card{position:relative;width:340px;background:#0f172a;border:1px solid #2a3447;border-radius:10px;overflow:hidden}
     .top{display:flex;align-items:center;gap:8px;padding:8px 10px 0;height:34px;white-space:nowrap}
+    /* Sans panneau : bandeau fin d'une ligne, centré verticalement, barre en bas */
+    .mini .top{height:42px;padding:8px 10px}
     .top img{width:24px;height:24px;border-radius:50%;object-fit:cover;background:#334155;flex:none}
     .name{font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
     .score{margin-left:auto;font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}
@@ -99,7 +101,7 @@
   if (CFG.season) addSlide(`<div class="season"><span id="sname"></span><b id="srec">–</b><b id="swr">–</b><b id="srank">–</b></div>`);
   if (CFG.mobs) addSlide(`<div class="mobs" id="mobs"></div>`);
   if (CFG.draft) addSlide(`<div class="dwrap"><div class="dhead" id="dhead"></div><div class="draft"><div class="team" id="dmy"></div><span class="vs">VS</span><div class="team" id="dop"></div></div></div>`);
-  if (!slides.length) $("panel").style.display = "none";
+  if (!slides.length) { $("panel").style.display = "none"; $("card").classList.add("mini"); }
 
   // Mode démo (aperçu de la page d'installation) : données figées au lieu de l'API,
   // les 30 premières parties sont datées d'aujourd'hui pour remplir la barre.
