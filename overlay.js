@@ -29,6 +29,13 @@
   const IMG = "https://static.lucksack.gg/images/monsters/";
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
+  // lucksack est une appli React (Next.js) qui pilote toute la page. Son code continue de tourner après
+  // notre remplacement, et un de ses rafraîchissements peut vider le <body> (il ne restait alors que
+  // le fond). On arrête donc toutes ses minuteries ; la carte est en plus surveillée plus bas.
+  const lastTimer = setTimeout(() => {});
+  for (let t = 1; t <= lastTimer; t++) { clearTimeout(t); clearInterval(t); }
+  timers.length = 0;
+
   document.open();
   document.write(`<!doctype html><html><head><meta charset="utf-8"><title>RTA live</title><style>
     :root{--win:#4ade80;--loss:#f87171;--fg:#f1f5f9;--muted:#94a3b8;--gold:#fbbf24}
@@ -91,7 +98,15 @@
   </div></body></html>`);
   document.close();
 
-  const $ = (x) => document.getElementById(x);
+  // On garde nos propres éléments : si quelque chose les retire de la page, on les remet (toutes les 5 s).
+  // Les recherches se font dans la carte elle-même, pour fonctionner même pendant qu'elle est retirée.
+  const card = document.getElementById("card");
+  const style = document.querySelector("style");
+  const $ = (x) => (x === "card" ? card : card.querySelector("#" + x));
+  every(() => {
+    if (!style.isConnected) document.head.append(style);
+    if (!card.isConnected) document.body.append(card);
+  }, 5000);
   if (!id) { $("name").textContent = T.open; return; }
   if (!CFG.header) { $("pic").remove(); $("name").remove(); $("card").classList.add("nohead"); }
 
