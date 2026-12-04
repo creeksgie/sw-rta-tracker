@@ -119,19 +119,23 @@
   let season = null, catalog = null, shownToday = null;
   const img = (mid) => (catalog?.[mid] ? IMG + catalog[mid].image : "");
 
-  // Score après la dernière partie : moyenne des gains / pertes réels de ses dernières parties
-  // (score avant la partie suivante – score avant celle-ci).
+  // Score après la dernière partie. Le gain / la perte dépend du rang (ex. +7 / -7 en Guardian),
+  // donc on regarde les 5 dernières victoires (ou défaites) réelles, jouées au même rang
+  // qu'aujourd'hui, et on prend la valeur la plus fréquente (à égalité : la plus récente).
+  // Gain réel d'une partie = score avant la partie suivante – score avant celle-ci.
   function estimate(matches) {
-    const dw = [], dl = [];
-    for (let i = 1; i < matches.length && dw.length + dl.length < 30; i++) {
-      const d = matches[i - 1].my_score - matches[i].my_score; // matches[0] = la plus récente
-      if (Math.abs(d) > 40) continue; // trou dans les données
-      (matches[i].won ? dw : dl).push(d);
-    }
-    const avg = (a) => (a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : null);
     const last = matches[0];
-    const d = last && avg(last.won ? dw : dl);
-    return d == null ? null : { score: last.my_score + d, delta: d };
+    if (!last) return null;
+    const same = [];
+    for (let i = 1; i < matches.length && same.length < 5; i++) {
+      const d = matches[i - 1].my_score - matches[i].my_score; // matches[0] = la plus récente
+      if (Math.abs(d) > 40 || matches[i].won !== last.won) continue; // trou dans les données / autre issue
+      same.push(d);
+    }
+    if (!same.length) return null;
+    const count = (v) => same.filter((x) => x === v).length;
+    const d = same.reduce((best, v) => (count(v) > count(best) ? v : best), same[0]);
+    return { score: last.my_score + d, delta: d };
   }
 
   const team = (ids, lead, ban) => ids.map((m) =>

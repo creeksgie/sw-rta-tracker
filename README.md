@@ -23,7 +23,8 @@ Gratuit, rien à installer, prêt en 5 minutes. / Free, nothing to install, read
   → filtre *Masque d'image/Mélange* avec le masque PNG fourni pour les coins arrondis.
 
 Le score affiché par lucksack est celui du début de la dernière partie ; l'overlay affiche à côté une estimation
-(« ≈ ») du score après cette partie, calculée sur les gains / pertes réels des 30 dernières parties du joueur.
+(« ≈ ») du score après cette partie : le gain (ou la perte) le plus fréquent sur ses 5 dernières victoires (ou défaites),
+jouées au même rang qu'aujourd'hui.
 
 ## Développement
 
