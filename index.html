@@ -229,7 +229,7 @@ function preview(cfg) {
 
 document.querySelectorAll("input, select").forEach((i) => i.addEventListener("input", build));
 $("bm").addEventListener("click", (e) => e.preventDefault());
-Promise.all([fetch("overlay.js").then((r) => r.text()), fetch("demo.json").then((r) => r.json())])
+Promise.all([fetch("overlay.js", { cache: "no-cache" }).then((r) => r.text()), fetch("demo.json", { cache: "no-cache" }).then((r) => r.json())])
   .then(([t, d]) => { code = t; demo = d; build(); });
 build();
 </script>
