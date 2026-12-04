@@ -1,0 +1,14 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>RTA live</title></head>
+<body style="background:transparent">
+<script>
+// Page pour une source « Navigateur » d'OBS : elle ne lit pas l'API lucksack elle-même, elle reçoit les
+// données envoyées à OBS par l'onglet lucksack (favori), via le serveur WebSocket intégré à OBS.
+// Options dans l'adresse, après le # (JSON encodé par la page d'installation) : celles de la carte, plus
+// obsPass (mot de passe du serveur WebSocket d'OBS) et obsPort (4455 par défaut).
+let cfg = {};
+try { cfg = JSON.parse(decodeURIComponent(location.hash.slice(1)) || "{}"); } catch {}
+fetch("overlay.js", { cache: "no-store" }).then((r) => r.text()).then((code) =>
+  (0, eval)(code.replace(/^\s*\/\/.*$/gm, "").replace("/*CFG*/{}", () => JSON.stringify({ ...cfg, relay: true, bg: "transparent" }))));
+</script>
+</body></html>

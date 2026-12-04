@@ -33,6 +33,7 @@
   /* index.html#shot : seulement l'aperçu, pour générer la capture du README */
   body.shot { margin: 0; padding: 0; max-width: none; } body.shot > :not(.stage, script) { display: none !important; }
   body.shot .stage { margin: 0; border-radius: 0; padding: 40px 30px; } body.shot .stage p { display: none; }
+  details { margin-top: 14px; } summary { cursor: pointer; color: var(--accent); font-weight: 600; }
   pre.flags { white-space: pre-wrap; word-break: break-all; background: #0b1020; border: 1px solid #2a3447; border-radius: 8px; padding: 8px 10px; margin: 8px 0 6px; font-size: 12px; }
 </style>
 </head>
@@ -73,89 +74,107 @@
     <span data-l="fr">Taille de rendu (plus grand = plus net une fois réduit dans OBS)</span>
     <span data-l="en">Render size (bigger = sharper once scaled down in OBS)</span>
     <select id="scale"><option value="1">x1</option><option value="2" selected>x2</option><option value="3">x3</option></select></label>
-  <label class="opt">
-    <span data-l="fr">Fond</span><span data-l="en">Background</span>
-    <select id="bg">
-      <option value="guide">Magenta – repère pour rogner pile au bord / guide to crop exactly at the edge</option>
-      <option value="card">Sombre / Dark</option>
-    </select></label>
 </section>
 
 <section>
-  <h2><span class="n">2</span><span data-l="fr">Crée la fenêtre Chrome de l'overlay (une seule fois)</span><span data-l="en">Create the overlay's Chrome window (once)</span></h2>
+  <h2><span class="n">2</span><span data-l="fr">Active le serveur WebSocket d'OBS (une seule fois)</span><span data-l="en">Turn on OBS's WebSocket server (once)</span></h2>
   <p class="muted">
-    <span data-l="fr">Chrome arrête de redessiner une fenêtre entièrement cachée derrière le jeu : la carte resterait figée dans OBS. Ce raccourci ouvre une fenêtre Chrome à part, où ce comportement est désactivé. Ton Chrome habituel n'est pas modifié. <b>Sur Firefox, pas besoin : passe à l'étape 3.</b></span>
-    <span data-l="en">Chrome stops redrawing a window that is fully hidden behind the game: the card would freeze in OBS. This shortcut opens a separate Chrome window where that behavior is turned off. Your usual Chrome is not changed. <b>On Firefox you don't need this: skip to step 3.</b></span>
+    <span data-l="fr">L'onglet lucksack envoie les données à OBS, qui dessine lui-même la carte. Tout reste sur ton PC : rien ne passe par internet, à part la lecture de lucksack.</span>
+    <span data-l="en">The lucksack tab sends the data to OBS, which draws the card itself. Everything stays on your PC: nothing goes over the internet, apart from reading lucksack.</span>
   </p>
   <ol>
-    <li><span data-l="fr">Sur le bureau, clic droit sur ton raccourci <b>Google Chrome</b> → <b>Copier</b>, puis clic droit sur le bureau → <b>Coller</b>. (Pas de raccourci sur le bureau ? Menu Démarrer → clic droit sur Chrome → <b>Ouvrir l'emplacement du fichier</b>, et copie-le depuis là.)</span>
-        <span data-l="en">On the desktop, right-click your <b>Google Chrome</b> shortcut → <b>Copy</b>, then right-click the desktop → <b>Paste</b>. (No desktop shortcut? Start menu → right-click Chrome → <b>Open file location</b>, and copy it from there.)</span></li>
-    <li><span data-l="fr">Clic droit sur la copie → <b>Propriétés</b> → onglet <b>Raccourci</b>. Dans <b>Cible</b>, clique tout à la fin (après le guillemet), ajoute un espace et colle ce texte :</span>
-        <span data-l="en">Right-click the copy → <b>Properties</b> → <b>Shortcut</b> tab. In <b>Target</b>, click at the very end (after the quote), add a space and paste this text:</span>
-        <pre class="flags"><code id="flags">--user-data-dir="%LOCALAPPDATA%\RTA-Overlay" --disable-backgrounding-occluded-windows --disable-background-timer-throttling --disable-renderer-backgrounding --no-first-run --no-default-browser-check https://lucksack.gg</code></pre>
-        <button type="button" id="copyflags"><span data-l="fr">Copier</span><span data-l="en">Copy</span></button></li>
-    <li><span data-l="fr">Onglet <b>Général</b> : renomme-le <b>RTA Overlay</b>, puis <b>OK</b>.</span>
-        <span data-l="en"><b>General</b> tab: rename it <b>RTA Overlay</b>, then <b>OK</b>.</span></li>
-    <li><span data-l="fr">Ouvre ce raccourci : une fenêtre Chrome toute neuve s'ouvre, sans tes favoris ni tes comptes. C'est normal, c'est celle de l'overlay. <b>Ouvre cette page dedans</b> pour la suite.</span>
-        <span data-l="en">Open this shortcut: a brand-new Chrome window opens, without your bookmarks or accounts. That's expected, it's the overlay's window. <b>Open this page in it</b> for the next steps.</span></li>
+    <li><span data-l="fr">Dans OBS : <b>Outils</b> → <b>Paramètres du serveur WebSocket</b> → coche <b>Activer le serveur WebSocket</b> → <b>Appliquer</b>.</span>
+        <span data-l="en">In OBS: <b>Tools</b> → <b>WebSocket Server Settings</b> → tick <b>Enable WebSocket server</b> → <b>Apply</b>.</span></li>
+    <li><span data-l="fr">Clique sur <b>Afficher les infos de connexion</b>, copie le <b>mot de passe</b> et colle-le ici :</span>
+        <span data-l="en">Click <b>Show Connect Info</b>, copy the <b>password</b> and paste it here:</span>
+        <input type="text" id="obsPass" autocomplete="off" spellcheck="false" style="width: 200px">
+        <span class="muted"><span data-l="fr">Port</span><span data-l="en">Port</span>
+        <input type="number" id="obsPort" value="4455" min="1" max="65535" style="width: 80px"></span></li>
   </ol>
 </section>
 
 <section>
   <h2><span class="n">3</span><span data-l="fr">Ajoute le bouton à tes favoris</span><span data-l="en">Add the button to your bookmarks</span></h2>
   <ol>
-    <li><span data-l="fr">Dans la fenêtre <b>RTA Overlay</b>, affiche la barre de favoris : <kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>B</kbd>.</span>
-        <span data-l="en">In the <b>RTA Overlay</b> window, show the bookmarks bar: <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd>.</span></li>
+    <li><span data-l="fr">Dans ton navigateur habituel, affiche la barre de favoris : <kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>B</kbd>.</span>
+        <span data-l="en">In your usual browser, show the bookmarks bar: <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd>.</span></li>
     <li><span data-l="fr">Glisse ce bouton jaune dans la barre de favoris (ne clique pas dessus ici) :</span>
         <span data-l="en">Drag this yellow button onto the bookmarks bar (don't click it here):</span><br>
         <a class="bm" id="bm" href="#">RTA Overlay</a></li>
-    <li><span data-l="fr">Les mises à jour de l'overlay arrivent toutes seules, même dans l'onglet déjà ouvert : rien à refaire. Seul un <b>changement d'option</b> demande de supprimer l'ancien favori et de glisser à nouveau le bouton.</span>
-        <span data-l="en">Overlay updates arrive by themselves, even in the tab that's already open: nothing to redo. Only <b>changing an option</b> requires deleting the old bookmark and dragging the button again.</span></li>
+    <li><span data-l="fr">Les mises à jour de l'overlay arrivent toutes seules, même dans l'onglet déjà ouvert : rien à refaire. Seul un <b>changement d'option ou de mot de passe OBS</b> demande de supprimer l'ancien favori et de glisser à nouveau le bouton.</span>
+        <span data-l="en">Overlay updates arrive by themselves, even in the tab that's already open: nothing to redo. Only <b>changing an option or the OBS password</b> requires deleting the old bookmark and dragging the button again.</span></li>
   </ol>
 </section>
 
 <section>
   <h2><span class="n">4</span><span data-l="fr">Lance l'overlay</span><span data-l="en">Start the overlay</span></h2>
   <ol>
-    <li><span data-l="fr">Ouvre le raccourci <b>RTA Overlay</b> (sur Firefox : une nouvelle fenêtre, <kbd>Ctrl</kbd> + <kbd>N</kbd>) et va sur ta page joueur <a href="https://lucksack.gg" target="_blank">lucksack.gg</a> (cherche ton pseudo).</span>
-        <span data-l="en">Open the <b>RTA Overlay</b> shortcut (on Firefox: a new window, <kbd>Ctrl</kbd> + <kbd>N</kbd>) and go to your <a href="https://lucksack.gg" target="_blank">lucksack.gg</a> player page (search your name).</span></li>
-    <li><span data-l="fr">Clique sur le favori <b>RTA Overlay</b> : la page devient la carte.</span>
-        <span data-l="en">Click the <b>RTA Overlay</b> bookmark: the page turns into the card.</span></li>
-    <li><span data-l="fr">Laisse cette fenêtre ouverte pendant le stream. Elle peut être cachée derrière le jeu, mais pas réduite dans la barre des tâches.</span>
-        <span data-l="en">Keep this window open during the stream. It can sit behind the game, but don't minimize it.</span></li>
+    <li><span data-l="fr">Va sur ta page joueur <a href="https://lucksack.gg" target="_blank">lucksack.gg</a> (cherche ton pseudo) et clique sur le favori <b>RTA Overlay</b> : la page devient la carte.</span>
+        <span data-l="en">Go to your <a href="https://lucksack.gg" target="_blank">lucksack.gg</a> player page (search your name) and click the <b>RTA Overlay</b> bookmark: the page turns into the card.</span></li>
+    <li><span data-l="fr">Si le navigateur demande l'accès aux appareils de ton réseau local, clique sur <b>Autoriser</b> : c'est pour parler à OBS, sur ton PC.</span>
+        <span data-l="en">If the browser asks for access to devices on your local network, click <b>Allow</b>: it's to talk to OBS, on your PC.</span></li>
+    <li><span data-l="fr">Le titre de l'onglet indique <b>RTA live · OBS ✓</b> quand tout est connecté (<b>✗</b> : OBS fermé, WebSocket pas activé ou mauvais mot de passe).</span>
+        <span data-l="en">The tab title shows <b>RTA live · OBS ✓</b> when everything is connected (<b>✗</b>: OBS closed, WebSocket not enabled or wrong password).</span></li>
+    <li><span data-l="fr">Laisse cet onglet ouvert pendant le stream. Il peut rester en arrière-plan, ou dans une fenêtre réduite.</span>
+        <span data-l="en">Keep this tab open during the stream. It can stay in the background, or in a minimized window.</span></li>
   </ol>
 </section>
 
 <section>
-  <h2><span class="n">5</span><span data-l="fr">Ajoute-la dans OBS</span><span data-l="en">Add it to OBS</span></h2>
+  <h2><span class="n">5</span><span data-l="fr">Ajoute la carte dans OBS</span><span data-l="en">Add the card to OBS</span></h2>
   <ol>
-    <li><span data-l="fr">Dans ta scène : <b>Sources</b> → <b>+</b> → <b>Capture de fenêtre</b> → OK.</span>
-        <span data-l="en">In your scene: <b>Sources</b> → <b>+</b> → <b>Window Capture</b> → OK.</span></li>
-    <li><span data-l="fr">Fenêtre : choisis <b>[chrome.exe] RTA live</b>. Méthode de capture : <b>Windows 10 (1903 et plus)</b>. Décoche « Capturer le curseur ».</span>
-        <span data-l="en">Window: pick <b>[chrome.exe] RTA live</b>. Capture method: <b>Windows 10 (1903 and up)</b>. Untick "Capture Cursor".</span></li>
-    <li><span data-l="fr">Rogne pile autour de la carte <b>avec un filtre</b> (pas avec <kbd>Ctrl</kbd> + <kbd>E</kbd>, sinon le masque de l'étape suivante ne tombe pas au bon endroit) :
-          clic droit sur la source → <b>Filtres</b> → sous « Filtres d'effets », <b>+</b> → <b>Rogner/Remplir</b>, puis :
-          <b>Gauche</b> = 0 · augmente <b>Haut</b> jusqu'à ce que la barre de Chrome ait complètement disparu ·
-          augmente <b>Droite</b> et <b>Bas</b> jusqu'à ce qu'il ne reste <b>plus aucun pixel magenta</b>. La carte est collée en haut à gauche de la fenêtre : quand le magenta a disparu, tu es pile au bord.
-          <br><i>Exemple</i> : Gauche <code>0</code> · Haut <code>115</code> · Droite <code>1240</code> · Bas <code>771</code>. Tes valeurs dépendront de la taille de ta fenêtre Chrome et de l'échelle d'affichage de Windows : pars de celles-ci, puis ajuste à l'œil.</span>
-        <span data-l="en">Crop exactly around the card <b>with a filter</b> (not with <kbd>Ctrl</kbd> + <kbd>E</kbd>, otherwise the mask from the next step lands in the wrong place):
-          right-click the source → <b>Filters</b> → under "Effect Filters", <b>+</b> → <b>Crop/Pad</b>, then:
-          <b>Left</b> = 0 · raise <b>Top</b> until Chrome's bar is completely gone ·
-          raise <b>Right</b> and <b>Bottom</b> until <b>no magenta pixel is left</b>. The card sits in the window's top-left corner: once the magenta is gone, you're exactly on the edge.
-          <br><i>Example</i>: Left <code>0</code> · Top <code>115</code> · Right <code>1240</code> · Bottom <code>771</code>. Your values depend on your Chrome window size and Windows display scale: start from these, then adjust by eye.</span></li>
-    <li><span data-l="fr"><i>Coins arrondis (facultatif)</i> : <button type="button" id="mask">Télécharger le masque</button> (<b>le masque n'est pas le même avec ou sans panneaux</b> : si tu actives ou désactives tous les panneaux plus tard, retélécharge-le et refais le rognage, car la hauteur de la carte change), puis dans la même fenêtre de filtres, <b>+</b> → <b>Masque d'image/Mélange</b> → Type : <b>Masque alpha (canal alpha)</b> → <b>Chemin</b> : choisis le fichier téléchargé.
-          Le masque doit être <b>sous</b> « Rogner/Remplir » dans la liste des filtres (OBS les applique de haut en bas) : utilise les flèches en bas de la liste pour le déplacer si besoin.</span>
-        <span data-l="en"><i>Rounded corners (optional)</i>: <button type="button" id="mask2">Download the mask</button> (<b>the mask is different with or without panels</b>: if you later turn all panels on or off, download it again and redo the crop, since the card height changes), then in the same filters window, <b>+</b> → <b>Image Mask/Blend</b> → Type: <b>Alpha Mask (Alpha Channel)</b> → <b>Path</b>: pick the downloaded file.
-          The mask must be <b>below</b> "Crop/Pad" in the filter list (OBS applies them top to bottom): use the arrows under the list to move it if needed.</span></li>
-    <li><span data-l="fr">Tout est enregistré dans OBS : pas besoin de le refaire à chaque stream, tant que tu ne changes pas la taille de la fenêtre Chrome.</span>
-        <span data-l="en">Everything is saved in OBS: no need to redo it every stream, as long as you don't resize the Chrome window.</span></li>
-    <li><span data-l="fr">Place et redimensionne la carte où tu veux. C'est fini !</span>
-        <span data-l="en">Move and resize the card wherever you like. Done!</span></li>
+    <li><span data-l="fr">Dans ta scène : <b>Sources</b> → <b>+</b> → <b>Navigateur</b> → OK.</span>
+        <span data-l="en">In your scene: <b>Sources</b> → <b>+</b> → <b>Browser</b> → OK.</span></li>
+    <li><span data-l="fr">Dans <b>URL</b>, colle cette adresse :</span><span data-l="en">In <b>URL</b>, paste this address:</span>
+        <pre class="flags"><code id="liveurl"></code></pre>
+        <button type="button" id="copylive"><span data-l="fr">Copier</span><span data-l="en">Copy</span></button></li>
+    <li><span data-l="fr"><b>Largeur</b> et <b>Hauteur</b> :</span><span data-l="en"><b>Width</b> and <b>Height</b>:</span> <b id="livesize"></b>. <span data-l="fr">Puis OK.</span><span data-l="en">Then OK.</span></li>
+    <li><span data-l="fr">Place et redimensionne la carte où tu veux. C'est fini ! Si tu changes une option plus tard, recopie aussi cette adresse dans la source.</span>
+        <span data-l="en">Move and resize the card wherever you like. Done! If you change an option later, also paste this address into the source again.</span></li>
   </ol>
   <p class="muted">
     <span data-l="fr">La carte relit les données toutes les 30 secondes : une partie apparaît en général pendant la draft suivante. Un point rouge en haut à droite signale une erreur de connexion.</span>
     <span data-l="en">The card reloads its data every 30 seconds: a game usually shows up during the next draft. A red dot in the top-right corner means a connection error.</span>
   </p>
+  <details>
+    <summary><span data-l="fr">Sans le WebSocket : capture de fenêtre avec Firefox</span><span data-l="en">Without the WebSocket: window capture with Firefox</span></summary>
+    <p class="muted">
+      <span data-l="fr">La carte est filmée dans une fenêtre du navigateur. Uniquement avec <b>Firefox</b> : Chrome, Edge et Brave arrêtent de la dessiner quand le jeu la recouvre, et la carte se fige.</span>
+      <span data-l="en">The card is captured from a browser window. <b>Firefox</b> only: Chrome, Edge and Brave stop drawing it when the game covers it, and the card freezes.</span>
+    </p>
+    <label class="opt"><input type="checkbox" id="obs" checked>
+      <span data-l="fr">Envoyer les données à OBS (décoche si tu n'utilises pas le WebSocket)</span><span data-l="en">Send the data to OBS (untick if you don't use the WebSocket)</span></label>
+      <label class="opt">
+        <span data-l="fr">Fond</span><span data-l="en">Background</span>
+        <select id="bg">
+          <option value="guide">Magenta – repère pour rogner pile au bord / guide to crop exactly at the edge</option>
+          <option value="card">Sombre / Dark</option>
+        </select></label>
+    <ol>
+    <li><span data-l="fr">Lance l'overlay (étape 4) dans une nouvelle fenêtre Firefox (<kbd>Ctrl</kbd> + <kbd>N</kbd>), avec la carte comme seul onglet. Elle peut être cachée derrière le jeu, mais pas réduite.</span>
+        <span data-l="en">Start the overlay (step 4) in a new Firefox window (<kbd>Ctrl</kbd> + <kbd>N</kbd>), with the card as its only tab. It can sit behind the game, but don't minimize it.</span></li>
+    <li><span data-l="fr">Dans ta scène : <b>Sources</b> → <b>+</b> → <b>Capture de fenêtre</b> → OK.</span>
+        <span data-l="en">In your scene: <b>Sources</b> → <b>+</b> → <b>Window Capture</b> → OK.</span></li>
+        <li><span data-l="fr">Fenêtre : choisis <b>[firefox.exe] RTA live</b>. Méthode de capture : <b>Windows 10 (1903 et plus)</b>. Décoche « Capturer le curseur ».</span>
+            <span data-l="en">Window: pick <b>[firefox.exe] RTA live</b>. Capture method: <b>Windows 10 (1903 and up)</b>. Untick "Capture Cursor".</span></li>
+        <li><span data-l="fr">Rogne pile autour de la carte <b>avec un filtre</b> (pas avec <kbd>Ctrl</kbd> + <kbd>E</kbd>, sinon le masque de l'étape suivante ne tombe pas au bon endroit) :
+              clic droit sur la source → <b>Filtres</b> → sous « Filtres d'effets », <b>+</b> → <b>Rogner/Remplir</b>, puis :
+              <b>Gauche</b> = 0 · augmente <b>Haut</b> jusqu'à ce que la barre de Firefox ait complètement disparu ·
+              augmente <b>Droite</b> et <b>Bas</b> jusqu'à ce qu'il ne reste <b>plus aucun pixel magenta</b>. La carte est collée en haut à gauche de la fenêtre : quand le magenta a disparu, tu es pile au bord.
+              <br><i>Exemple</i> : Gauche <code>0</code> · Haut <code>115</code> · Droite <code>1240</code> · Bas <code>771</code>. Tes valeurs dépendront de la taille de ta fenêtre Firefox et de l'échelle d'affichage de Windows : pars de celles-ci, puis ajuste à l'œil.</span>
+            <span data-l="en">Crop exactly around the card <b>with a filter</b> (not with <kbd>Ctrl</kbd> + <kbd>E</kbd>, otherwise the mask from the next step lands in the wrong place):
+              right-click the source → <b>Filters</b> → under "Effect Filters", <b>+</b> → <b>Crop/Pad</b>, then:
+              <b>Left</b> = 0 · raise <b>Top</b> until Firefox's bar is completely gone ·
+              raise <b>Right</b> and <b>Bottom</b> until <b>no magenta pixel is left</b>. The card sits in the window's top-left corner: once the magenta is gone, you're exactly on the edge.
+              <br><i>Example</i>: Left <code>0</code> · Top <code>115</code> · Right <code>1240</code> · Bottom <code>771</code>. Your values depend on your Firefox window size and Windows display scale: start from these, then adjust by eye.</span></li>
+        <li><span data-l="fr"><i>Coins arrondis (facultatif)</i> : <button type="button" id="mask">Télécharger le masque</button> (<b>le masque n'est pas le même avec ou sans panneaux</b> : si tu actives ou désactives tous les panneaux plus tard, retélécharge-le et refais le rognage, car la hauteur de la carte change), puis dans la même fenêtre de filtres, <b>+</b> → <b>Masque d'image/Mélange</b> → Type : <b>Masque alpha (canal alpha)</b> → <b>Chemin</b> : choisis le fichier téléchargé.
+              Le masque doit être <b>sous</b> « Rogner/Remplir » dans la liste des filtres (OBS les applique de haut en bas) : utilise les flèches en bas de la liste pour le déplacer si besoin.</span>
+            <span data-l="en"><i>Rounded corners (optional)</i>: <button type="button" id="mask2">Download the mask</button> (<b>the mask is different with or without panels</b>: if you later turn all panels on or off, download it again and redo the crop, since the card height changes), then in the same filters window, <b>+</b> → <b>Image Mask/Blend</b> → Type: <b>Alpha Mask (Alpha Channel)</b> → <b>Path</b>: pick the downloaded file.
+              The mask must be <b>below</b> "Crop/Pad" in the filter list (OBS applies them top to bottom): use the arrows under the list to move it if needed.</span></li>
+        <li><span data-l="fr">Tout est enregistré dans OBS : pas besoin de le refaire à chaque stream, tant que tu ne changes pas la taille de la fenêtre Firefox.</span>
+            <span data-l="en">Everything is saved in OBS: no need to redo it every stream, as long as you don't resize the Firefox window.</span></li>
+        </ol>
+  </details>
 </section>
 
 <footer>
@@ -165,7 +184,7 @@
 
 <script>
 const $ = (id) => document.getElementById(id);
-const opts = ["header", "estimate", "season", "mobs", "draft", "rotateSec", "lang", "bg", "scale"];
+const opts = ["header", "estimate", "season", "mobs", "draft", "rotateSec", "lang", "bg", "scale", "obs", "obsPass", "obsPort"];
 let code = "";
 
 const saved = JSON.parse(localStorage.getItem("rta-opts") || "{}");
@@ -191,7 +210,6 @@ function downloadMask() {
   a.click();
 }
 $("mask").onclick = $("mask2").onclick = downloadMask;
-$("copyflags").onclick = () => navigator.clipboard.writeText($("flags").textContent);
 
 function setLang(l) {
   document.body.className = l + (location.hash === "#shot" ? " shot" : "");
@@ -229,8 +247,15 @@ function build() {
       ? `(${loader})(${JSON.stringify(cfg)},${JSON.stringify(src)},${JSON.stringify(code)})`
       : code.replace(/^\s*\/\/.*$/gm, "").replace("/*CFG*/{}", () => JSON.stringify(cfg)));
   }
+  // Relais OBS : adresse de live.html avec les options d'affichage (le fond y est toujours transparent).
+  const { obs, bg, ...live } = cfg;
+  $("liveurl").textContent = new URL("live.html", location.href).href + "#" + encodeURIComponent(JSON.stringify(live));
+  const mini = !cfg.season && !cfg.mobs && !cfg.draft, k = Number(cfg.scale) || 2;
+  // +4 px : la bordure de la carte (1 px en haut et en bas) et un peu de marge, sinon OBS affiche des barres de défilement.
+  $("livesize").textContent = `${CARD.w * k} × ${((mini ? CARD.hMini : CARD.h) + 4) * k}`;
   preview(cfg);
 }
+$("copylive").onclick = () => navigator.clipboard.writeText($("liveurl").textContent);
 
 // Aperçu : le vrai code du favori, exécuté dans une iframe avec les données de demo.json.
 // On recrée l'iframe à chaque changement d'option (ce qui arrête aussi ses minuteries).

@@ -18,13 +18,16 @@
   // bg = "guide" (défaut) : carte collée en haut à gauche, coins carrés, sur fond magenta qui sert de repère
   // pour rogner pile au bord dans OBS (les coins arrondis viennent ensuite d'un masque PNG dans OBS).
   // bg = "card" : même chose sur fond sombre. Une couleur #rrggbb : ancien mode, carte arrondie avec marge.
-  const FLAT = !/^#[0-9a-f]{6}$/i.test(CFG.bg);
-  const BG = !FLAT ? CFG.bg : CFG.bg === "card" ? "#0f172a" : "#ff00ff";
+  // bg = "transparent" : page live.html dans une source Navigateur d'OBS, qui garde la transparence :
+  // carte arrondie, sans marge ni fond, rien à rogner.
+  const CLEAR = CFG.bg === "transparent";
+  const FLAT = !CLEAR && !/^#[0-9a-f]{6}$/i.test(CFG.bg);
+  const BG = CLEAR ? "transparent" : !FLAT ? CFG.bg : CFG.bg === "card" ? "#0f172a" : "#ff00ff";
   const T = {
     fr: { season: "S", W: "V", L: "D", win: "VICTOIRE", loss: "DÉFAITE", vs: "vs", today: "Aujourd'hui", est: "Score estimé après la dernière partie", open: "Ouvre une page lucksack.gg/player/…" },
     en: { season: "S", W: "W", L: "L", win: "VICTORY", loss: "DEFEAT", vs: "vs", today: "Today", est: "Estimated score after the last game", open: "Open a lucksack.gg/player/… page" },
   }[CFG.lang === "en" ? "en" : "fr"];
-  const id = CFG.demo ? "demo" : (location.pathname.match(/\/player\/(\d+)/) || [])[1];
+  const id = CFG.demo ? "demo" : CFG.relay ? "relay" : (location.pathname.match(/\/player\/(\d+)/) || [])[1];
   const API = "https://api.lucksack.gg";
   const IMG = "https://static.lucksack.gg/images/monsters/";
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -44,7 +47,8 @@
     body{background:${BG};font-family:"Segoe UI",system-ui,sans-serif;color:var(--fg);padding:16px}
     .card{zoom:${SCALE}}
     .card.flat{border:0;border-radius:0}
-    body:has(.flat){padding:0}
+    body:has(.flat,.clear){padding:0}
+    html:has(.clear){overflow:hidden} /* source Navigateur d'OBS : jamais de barre de défilement */
     .card{position:relative;width:340px;background:#0f172a;border:1px solid #2a3447;border-radius:10px;overflow:hidden}
     .top{display:flex;align-items:center;gap:8px;padding:8px 10px 0;height:34px;white-space:nowrap}
     /* Sans panneau : bandeau fin d'une ligne, centré verticalement, barre en bas */
@@ -88,7 +92,7 @@
     @keyframes flash{from{box-shadow:inset 0 0 0 3px var(--c)}to{box-shadow:inset 0 0 0 0 transparent}}
     /* Disposition aérée : mêmes éléments, en plus grand */
     .nohead .score{margin-left:0}.nohead .today{margin-left:auto}
-  </style></head><body><div class="card${FLAT ? " flat" : ""}" id="card"><span class="errdot" id="err"></span>
+  </style></head><body><div class="card${FLAT ? " flat" : ""}${CLEAR ? " clear" : ""}" id="card"><span class="errdot" id="err"></span>
     <div class="top">
       <img id="pic" alt=""><span class="name" id="name">…</span>
       <span class="score" id="score">–</span><span class="est" id="est"></span>
@@ -140,7 +144,49 @@
       ch.onclose = () => window.__rtaRTC?.[0] === ch && setTimeout(keepAwake, 5000);
     } catch { /* WebRTC indisponible : l'overlay marche quand même, sans cette protection */ }
   }
-  if (!CFG.demo) keepAwake();
+  if (!CFG.demo && !CFG.relay) keepAwake();
+
+  // Relais local par OBS (OBS 28+ : Outils → Paramètres du serveur WebSocket). Deux rôles :
+  // - envoi (favori sur lucksack, CFG.obs) : après chaque lecture de l'API, l'onglet diffuse les données
+  //   à OBS (BroadcastCustomEvent). L'onglet peut alors être caché ou réduit : seul le script doit tourner,
+  //   plus besoin que le navigateur dessine la page.
+  // - relais (live.html dans une source Navigateur d'OBS, CFG.relay) : reçoit ces données et dessine la carte.
+  // Tout passe par ws://127.0.0.1, rien ne sort de l'ordinateur. Mot de passe : celui du serveur WebSocket
+  // d'OBS (vide si l'authentification y est désactivée).
+  let obs = null, snap = null, snapAt = 0; // snap : dernières données, envoyées à OBS (onglet) ou reçues d'OBS (live.html)
+  if (!CFG.demo && (CFG.obs || CFG.relay)) {
+    window.__rtaWS?.close();
+    const sha = async (s) => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))));
+    obs = { ready: false, send(data) {
+      if (this.ready) this.ws.send(JSON.stringify({ op: 6, d: { requestType: "BroadcastCustomEvent", requestId: String(Date.now()), requestData: { eventData: { rta: 1, ...data } } } }));
+    } };
+    const connect = () => {
+      const ws = (window.__rtaWS = obs.ws = new WebSocket(`ws://127.0.0.1:${Number(CFG.obsPort) || 4455}`));
+      ws.onmessage = async (e) => {
+        const { op, d } = JSON.parse(e.data);
+        if (op === 0) { // Hello : authentification (sha256 du mot de passe + sel, puis + défi)
+          const a = d.authentication;
+          const auth = a ? await sha((await sha((CFG.obsPass || "") + a.salt)) + a.challenge) : undefined;
+          ws.send(JSON.stringify({ op: 1, d: { rpcVersion: 1, authentication: auth, eventSubscriptions: 1 } })); // 1 = General (CustomEvent)
+        } else if (op === 2) { // Identified
+          obs.ready = true;
+          if (CFG.relay) obs.send({ kind: "hello" }); // demande à l'onglet de renvoyer ses données tout de suite
+          else if (snap) obs.send(snap);
+          if (!CFG.relay) document.title = "RTA live · OBS ✓";
+        } else if (op === 5 && d.eventType === "CustomEvent" && d.eventData?.rta) {
+          const x = d.eventData;
+          if (CFG.relay && x.kind === "data") { snap = x; snapAt = Date.now(); update(); }
+          if (!CFG.relay && x.kind === "hello" && snap) obs.send(snap);
+        }
+      };
+      ws.onclose = () => {
+        obs.ready = false;
+        if (!CFG.relay) document.title = "RTA live · OBS ✗";
+        if (window.__rtaWS === ws) setTimeout(connect, 5000); // une version relancée a pris la main : on s'arrête
+      };
+    };
+    connect();
+  }
   if (!id) { $("name").textContent = T.open; return; }
   if (!CFG.header) { $("pic").remove(); $("name").remove(); $("card").classList.add("nohead"); }
 
@@ -162,10 +208,14 @@
   // les 30 premières parties sont datées d'aujourd'hui pour remplir la barre.
   const D = CFG.demo;
   if (D) D.matches.forEach((x, i) => { if (i < 30) x.battle_time = new Date(Date.now() - i * 600e3).toISOString(); });
-  const get = D
-    ? async (url) => url.includes("/seasons") ? [{ is_active: true, season_number: D.season }]
-      : url.includes("/summary") ? D.summary : url.includes("/matches") ? { matches: D.matches }
-      : url.includes("/picks") ? D.picks : D.catalog
+  // Relais : mêmes réponses, tirées des dernières données reçues d'OBS (catalogue réduit aux monstres utiles).
+  const R = () => snap ? { season: snap.season, summary: snap.sum, matches: snap.matches, picks: snap.picks, catalog: snap.cat }
+    : (() => { throw new Error("OBS : en attente des données de l'onglet lucksack"); })();
+  const get = D || CFG.relay
+    ? async (url) => { const S = D || R();
+      return url.includes("/seasons") ? [{ is_active: true, season_number: S.season }]
+        : url.includes("/summary") ? S.summary : url.includes("/matches") ? { matches: S.matches }
+        : url.includes("/picks") ? S.picks : S.catalog; }
     : async (url) => {
       const r = await fetch(url.startsWith("http") ? url : API + url, { cache: "no-store" }); // lucksack autorise 60 s de cache : on veut le dernier résultat
       if (!r.ok) throw new Error(url.split("?")[0] + " → " + r.status);
@@ -198,13 +248,14 @@
 
   async function update() {
     try {
+      if (CFG.relay) season = catalog = null; // relais : tout vient des dernières données reçues
       if (!season) season = (await get("/seasons")).find((s) => s.is_active && s.season_number)?.season_number;
       const [sum, m, p] = await Promise.all([
         get(`/players/${id}/summary?season=${season}`),
         get(`/players/${id}/matches?season=${season}&limit=50&offset=0`),
-        CFG.mobs ? get(`/players/${id}/picks?season=${season}&min_game_played=1`) : [],
+        CFG.mobs || CFG.obs ? get(`/players/${id}/picks?season=${season}&min_game_played=1`) : [],
       ]);
-      if (!catalog && (CFG.mobs || CFG.draft)) {
+      if (!catalog && (CFG.mobs || CFG.draft || CFG.obs)) {
         catalog = {};
         // Les monstres de collab (Elena, Tarnisha…) sont identifiés par collab_id dans l'API.
         for (const c of await get("https://static.lucksack.gg/data/monsters_catalog.json")) {
@@ -213,6 +264,15 @@
         }
       }
       const s = sum.summary, u = sum.user_info, matches = m.matches, last = matches[0];
+      if (obs && !CFG.relay) {
+        // Envoi à OBS : toutes les données (la carte de live.html a ses propres options d'affichage),
+        // avec seulement les images des monstres présents au lieu de tout le catalogue.
+        const ids = new Set(p.map((x) => x.monster_id));
+        for (const x of matches) for (const k of [...x.my_monsters, ...x.opponent_monsters, x.my_bans, x.opponent_bans]) ids.add(k);
+        const cat = [...ids].filter((k) => catalog?.[k]).map((k) => ({ com2us_id: k, image: catalog[k].image }));
+        snap = { kind: "data", season, sum, matches, picks: p, cat };
+        obs.send(snap);
+      }
 
       if (CFG.header) { $("pic").src = u.image || ""; $("name").textContent = u.username; }
       $("score").textContent = s.current_score;
@@ -278,8 +338,13 @@
       slides[i].classList.add("on");
     }, Math.max(5, CFG.rotateSec) * 1000);
   }
-  update();
-  every(update, Math.max(30, CFG.pollSec) * 1000);
+  if (!CFG.relay) {
+    update();
+    every(update, Math.max(30, CFG.pollSec) * 1000);
+  } else {
+    // Relais : la carte se met à jour quand l'onglet envoie des données. Point rouge si plus rien depuis 2 min.
+    every(() => { if (!obs.ready || Date.now() - snapAt > 120e3) $("err").style.display = "block"; }, 5000);
+  }
 
   // Mise à jour automatique (uniquement quand lancé par le favori « chargeur ») : si overlay.js a changé
   // sur le site, on relance la nouvelle version dans l'onglet, avec les mêmes options.

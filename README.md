@@ -14,16 +14,17 @@ Gratuit, rien à installer, prêt en 5 minutes. / Free, nothing to install, read
 
 ## Fonctionnement / How it works
 
-- `index.html` : page d'installation (FR/EN). Le streamer choisit ses options et glisse un **favori** dans Chrome.
+- `index.html` : page d'installation (FR/EN). Le streamer choisit ses options et glisse un **favori** dans son navigateur.
 - `overlay.js` : le code du favori. Lancé sur la page joueur `lucksack.gg/player/<ID>` du streamer, il remplace
   l'affichage par une carte compacte (340 × 96, rendue en x2 pour rester nette dans OBS) et relit toutes les 30 s
   l'API publique de lucksack — les mêmes appels que la page elle-même fait à son chargement.
-- Sous Chrome, l'overlay se lance dans une fenêtre dédiée, ouverte par un raccourci avec
-  `--disable-backgrounding-occluded-windows` (et options voisines) : sinon Chrome cesse de redessiner la fenêtre
-  quand le jeu la recouvre entièrement, et la carte se fige dans OBS. Firefox n'en a pas besoin.
-- Tout tourne **dans le navigateur du streamer** : pas de serveur, pas de compte, aucune donnée ne passe par ce projet.
-- Dans OBS : capture de fenêtre → filtre *Rogner/Remplir* (le fond magenta sert de repère pour rogner pile au bord)
-  → filtre *Masque d'image/Mélange* avec le masque PNG fourni pour les coins arrondis.
+- Les données sont ensuite envoyées au **serveur WebSocket intégré à OBS** (OBS 28+, `BroadcastCustomEvent` sur
+  `ws://127.0.0.1:4455`) ; `live.html`, ouvert dans une source *Navigateur* d'OBS, les reçoit et dessine la carte avec
+  le même `overlay.js`, sur fond transparent. L'onglet lucksack peut donc rester caché ou réduit : seul son script
+  doit tourner (une connexion WebRTC locale empêche Chrome de le mettre en pause), plus besoin qu'il soit dessiné.
+- Tout tourne **sur le PC du streamer** : pas de serveur, pas de compte, aucune donnée ne passe par ce projet.
+- Sans WebSocket : capture de la fenêtre (Firefox uniquement — Chrome cesse de dessiner une fenêtre recouverte et la
+  carte se fige), filtre *Rogner/Remplir* (le fond magenta sert de repère) et masque PNG pour les coins arrondis.
 
 Le score affiché par lucksack est celui du début de la dernière partie ; l'overlay affiche à côté une estimation
 (« ≈ ») du score après cette partie : le gain (ou la perte) le plus fréquent sur ses 5 dernières victoires (ou défaites),
