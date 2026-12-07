@@ -24,8 +24,8 @@
   const FLAT = !CLEAR && !/^#[0-9a-f]{6}$/i.test(CFG.bg);
   const BG = CLEAR ? "transparent" : !FLAT ? CFG.bg : CFG.bg === "card" ? "#0f172a" : "#ff00ff";
   const T = {
-    fr: { session: "Session", noGame: "Pas encore de partie", sessTip: "Points gagnés depuis le début de la session (parties des 6 dernières heures)", season: "S", W: "V", L: "D", win: "VICTOIRE", loss: "DÉFAITE", vs: "vs", today: "Session : parties des 6 dernières heures", est: "Score estimé après la dernière partie", open: "Ouvre une page lucksack.gg/player/…", obsOk: "envoyé à OBS", obsKo: "OBS non connecté (OBS ouvert ? WebSocket activé ? mot de passe ?)", apiKo: "erreur lucksack" },
-    en: { session: "Session", noGame: "No game yet", sessTip: "Points won since the session started (games from the last 6 hours)", season: "S", W: "W", L: "L", win: "VICTORY", loss: "DEFEAT", vs: "vs", today: "Session: games from the last 6 hours", est: "Estimated score after the last game", open: "Open a lucksack.gg/player/… page", obsOk: "sent to OBS", obsKo: "OBS not connected (OBS open? WebSocket enabled? password?)", apiKo: "lucksack error" },
+    fr: { session: "Session", noGame: "Pas encore de partie", sessTip: "Points gagnés depuis le début de la session (parties des 6 dernières heures)", season: "S", W: "V", L: "D", win: "VICTOIRE", loss: "DÉFAITE", vs: "vs", today: "Session : parties des 6 dernières heures", est: "Score estimé après la dernière partie", open: "Ouvre une page lucksack.gg/player/…", obsOk: "envoyé à OBS", obsKo: "OBS non connecté (OBS ouvert ? WebSocket activé ? mot de passe ?)", apiKo: "erreur lucksack", src: "données lucksack.gg" },
+    en: { session: "Session", noGame: "No game yet", sessTip: "Points won since the session started (games from the last 6 hours)", season: "S", W: "W", L: "L", win: "VICTORY", loss: "DEFEAT", vs: "vs", today: "Session: games from the last 6 hours", est: "Estimated score after the last game", open: "Open a lucksack.gg/player/… page", obsOk: "sent to OBS", obsKo: "OBS not connected (OBS open? WebSocket enabled? password?)", apiKo: "lucksack error", src: "data by lucksack.gg" },
   }[CFG.lang === "en" ? "en" : "fr"];
   const id = CFG.demo ? "demo" : CFG.relay ? "relay" : (location.pathname.match(/\/player\/(\d+)/) || [])[1];
   const API = "https://api.lucksack.gg";
@@ -97,13 +97,15 @@
     .bar span+span{margin-left:1px}
     .bar .bw{background:#22c55e}.bar .bl{background:#ef4444}
     @keyframes grow{from{opacity:0}to{opacity:1}}
-    .errdot{position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:var(--loss);display:none}
+    .errdot{position:absolute;top:4px;left:4px;width:6px;height:6px;border-radius:50%;background:var(--loss);display:none}
+    /* Crédit demandé par lucksack, toujours visible : logé dans la marge haute, il n'agrandit pas la carte */
+    .src{position:absolute;top:1px;right:10px;font-size:6.5px;line-height:1;letter-spacing:.3px;color:#64748b;pointer-events:none}
     .flash{animation:flash 1.2s ease-out}
     @keyframes flash{from{box-shadow:inset 0 0 0 3px var(--c)}to{box-shadow:inset 0 0 0 0 transparent}}
     /* Disposition aérée : mêmes éléments, en plus grand */
     .nohead .score{margin-left:0}.nohead .today{margin-left:auto}
   </style>`;
-  const CARD = `<div class="card${FLAT ? " flat" : ""}${CLEAR ? " clear" : ""}" id="card"><span class="errdot" id="err"></span>
+  const CARD = `<div class="card${FLAT ? " flat" : ""}${CLEAR ? " clear" : ""}" id="card"><span class="errdot" id="err"></span><span class="src">${T.src}</span>
     <div class="top">
       <img id="pic" alt=""><span class="name" id="name">…</span>
       <span class="score" id="score">–</span><span class="est" id="est"></span>
@@ -256,7 +258,7 @@
       if (!r.ok) throw new Error(url.split("?")[0] + " → " + r.status);
       return r.json();
     };
-  let season = null, catalog = null, shownGames = null;
+  let season = null, catalog = null, shownGames = null, cache = null, seenTotal = null;
   const SESSION = 6 * 3600e3; // durée de la fenêtre glissante d'une session
   const img = (mid) => (catalog?.[mid] ? IMG + catalog[mid].image : "");
 
@@ -286,11 +288,22 @@
     try {
       if (CFG.relay) season = catalog = null; // relais : tout vient des dernières données reçues
       if (!season) season = (await get("/seasons")).find((s) => s.is_active && s.season_number)?.season_number;
-      const [sum, m, p] = await Promise.all([
-        get(`/players/${id}/summary?season=${season}`),
-        get(`/players/${id}/matches?season=${season}&limit=50&offset=0`),
-        CFG.mobs || CFG.obs ? get(`/players/${id}/picks?season=${season}&min_game_played=1`) : [],
-      ]);
+      // Économie de requêtes (promis à lucksack) : le résumé à chaque tour, les parties et les picks
+      // seulement quand le nombre de parties de la saison change.
+      const sum = await get(`/players/${id}/summary?season=${season}`);
+      const total = sum.summary.total_matches;
+      if (!cache || total !== seenTotal) {
+        const [m, p] = await Promise.all([
+          get(`/players/${id}/matches?season=${season}&limit=50&offset=0`),
+          CFG.mobs || CFG.obs ? get(`/players/${id}/picks?season=${season}&min_game_played=1`) : [],
+        ]);
+        const newest = m.matches[0]?.battle_time;
+        // Le résumé peut compter la partie avant que la liste ne la montre : tant que la liste n'a pas bougé,
+        // on la redemande au tour suivant.
+        if (!cache || newest !== cache.newest) seenTotal = total;
+        cache = { m, p, newest };
+      }
+      const { m, p } = cache;
       if (!catalog && (CFG.mobs || CFG.draft || CFG.obs)) {
         catalog = {};
         // Les monstres de collab (Elena, Tarnisha…) sont identifiés par collab_id dans l'API.
