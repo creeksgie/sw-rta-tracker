@@ -339,14 +339,17 @@
         }
         ranks.push({ name: RANKS[b], now: c.cutoff_score, end: Math.max(c.cutoff_score, Math.round(c.cutoff_score + end[1] - v)) });
       }
-      cut = ranks.length ? { prev: prev.season_number, ranks } : null;
+      cut = ranks.length ? { prev: prev.season_number, end: act.end_at, ranks } : null;
       cutAt = Date.now();
     } catch (err) { console.error(err); } // on garde les derniers cutoffs connus, la carte continue
   }
   // Rang surligné : le plus haut dont le joueur dépasse le cutoff actuel. Couleur : son score (estimé après la
-  // dernière partie) face à l'estimation de fin de ce rang. Vert à +14 (une défaite ne le fait pas passer dessous),
-  // orange de 0 à +13, rouge en dessous.
-  function showCutoff(score) {
+  // dernière partie) face à l'estimation de fin de ce rang. Le decay tombe après 6 jours sans jouer :
+  // - dernière partie avant les 6 derniers jours : il devra rejouer au moins une fois. Vert à +14 (une défaite
+  //   ne le fait pas passer dessous), orange de 0 à +13, rouge en dessous.
+  // - dernière partie dans les 6 derniers jours : il peut s'arrêter là. Vert dès +4 (marge pour l'estimation).
+  const DECAY = 6 * DAY;
+  function showCutoff(score, lastGame) {
     const el = $("cut"), slide = el.parentElement;
     slide.dataset.off = cut ? "" : "1";
     if (!cut) { el.innerHTML = `<span class="soon">${T.cutSoon}</span>`; return; }
@@ -355,7 +358,8 @@
       + cut.ranks.map((r, i) => {
         const cls = "rk " + (r.name[0] === "G" ? "g" : "p");
         if (i !== me) return `<div class="col"><span class="${cls}">${r.name}</span><b>${r.now}</b><i>≈${r.end}</i></div>`;
-        const gap = score - r.end, zone = gap >= 14 ? "safe" : gap >= 0 ? "tight" : "risk";
+        const done = cut.end && Date.parse(lastGame) >= Date.parse(cut.end) - DECAY;
+        const gap = score - r.end, zone = gap >= (done ? 4 : 14) ? "safe" : gap >= 0 ? "tight" : "risk";
         return `<div class="col me ${zone}"><span class="${cls}">${r.name}</span><b>${r.now}</b><i>≈${r.end} ${gap > 0 ? "+" : gap < 0 ? "−" : ""}${Math.abs(gap)}</i></div>`;
       }).join("");
   }
@@ -470,7 +474,7 @@
         $("dmy").innerHTML = team(last.my_monsters, last.my_leader, last.my_bans);
         $("dop").innerHTML = team(last.opponent_monsters, last.opponent_leader, last.opponent_bans);
       }
-      if (CFG.cutoff) showCutoff(e ? e.score : s.current_score);
+      if (CFG.cutoff) showCutoff(e ? e.score : s.current_score, last?.battle_time);
       $("err").style.display = "none";
       apiErr = null; showStatus();
     } catch (err) {
