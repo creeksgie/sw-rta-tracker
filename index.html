@@ -67,6 +67,9 @@
     <span data-l="fr">Panneau : 5 monstres les plus joués</span><span data-l="en">Panel: 5 most played monsters</span></label>
   <label class="opt"><input type="checkbox" id="draft" checked>
     <span data-l="fr">Panneau : dernière draft (picks, leader, ban, first pick)</span><span data-l="en">Panel: last draft (picks, leader, ban, first pick)</span></label>
+  <label class="opt"><input type="checkbox" id="cutoff">
+    <span data-l="fr">Panneau : cutoffs des rangs P2 à G3 et estimation de fin de saison d'après la saison précédente, avec la marge du joueur en couleur, à titre d'estimation, pas de prédiction (ne s'active qu'en fin de saison : les 14 derniers jours)</span>
+    <span data-l="en">Panel: P2 to G3 rank cutoffs and an end-of-season estimate based on the previous season, with the player's margin in color, as an estimate, not a prediction (only turns on at the end of the season: the last 14 days)</span></label>
   <label class="opt">
     <span data-l="fr">Les panneaux alternent toutes les</span><span data-l="en">Panels rotate every</span>
     <input type="number" id="rotateSec" value="15" min="5" max="120"> s</label>
@@ -187,7 +190,7 @@
 
 <script>
 const $ = (id) => document.getElementById(id);
-const opts = ["header", "estimate", "session", "season", "mobs", "draft", "rotateSec", "lang", "bg", "scale", "obs", "obsPass", "obsPort"];
+const opts = ["header", "estimate", "session", "season", "mobs", "draft", "cutoff", "rotateSec", "lang", "bg", "scale", "obs", "obsPass", "obsPort"];
 let code = "";
 
 const saved = JSON.parse(localStorage.getItem("rta-opts") || "{}");
@@ -200,7 +203,7 @@ if (!$("bg").value) $("bg").value = "guide"; // anciennes options retirées
 // Hauteur de la carte : 96 px avec panneaux, 46 px en bandeau fin (aucun panneau coché).
 const CARD = { w: 340, h: 96, hMini: 46, r: 10 };
 function downloadMask() {
-  const mini = !["session", "season", "mobs", "draft"].some((k) => $(k).checked);
+  const mini = !["session", "season", "mobs", "draft", "cutoff"].some((k) => $(k).checked);
   const c = { ...CARD, h: mini ? CARD.hMini : CARD.h }, k = 4;
   const cv = document.createElement("canvas");
   cv.width = c.w * k; cv.height = c.h * k;
@@ -253,7 +256,7 @@ function build() {
   // Relais OBS : adresse de live.html avec les options d'affichage (le fond y est toujours transparent).
   const { obs, bg, ...live } = cfg;
   $("liveurl").textContent = new URL("live.html", location.href).href + "#" + encodeURIComponent(JSON.stringify(live));
-  const mini = !cfg.session && !cfg.season && !cfg.mobs && !cfg.draft, k = Number(cfg.scale) || 2;
+  const mini = !cfg.session && !cfg.season && !cfg.mobs && !cfg.draft && !cfg.cutoff, k = Number(cfg.scale) || 2;
   // +4 px : la bordure de la carte (1 px en haut et en bas) et un peu de marge, sinon OBS affiche des barres de défilement.
   $("livesize").textContent = `${CARD.w * k} × ${((mini ? CARD.hMini : CARD.h) + 4) * k}`;
   preview(cfg);

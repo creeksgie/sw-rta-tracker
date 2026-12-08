@@ -3,7 +3,7 @@
 <p align="center"><img src="docs/preview.webp" alt="RTA Overlay card preview" width="570"></p>
 
 Free OBS overlay for Summoners War RTA streamers: rank, score, session record and points won, current streak,
-session games bar, most played monsters and last draft. Updates automatically after every game.
+session games bar, most played monsters, last draft and, at the end of the season, rank cutoffs with an estimate based on the previous season. Updates automatically after every game.
 
 ### ➡️ [Get the overlay](https://creeksgie.github.io/sw-rta-tracker/)
 

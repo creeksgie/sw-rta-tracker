@@ -9,7 +9,7 @@
   (window.__rtaTimers || []).forEach(clearInterval);
   const timers = (window.__rtaTimers = []);
   const every = (fn, ms) => timers.push(setInterval(fn, ms));
-  CFG = Object.assign({ lang: "fr", header: true, estimate: true, rotateSec: 15, session: true, season: true, mobs: true, draft: true, pollSec: 30, bg: "guide", scale: 2 }, CFG);
+  CFG = Object.assign({ lang: "fr", header: true, estimate: true, rotateSec: 15, session: true, season: true, mobs: true, draft: true, cutoff: false, pollSec: 30, bg: "guide", scale: 2 }, CFG);
   // Rendu agrandi (x2 par défaut) : le streamer réduit la source dans OBS, ce qui reste net.
   const SCALE = [1, 2, 3].includes(Number(CFG.scale)) ? Number(CFG.scale) : 2;
   // Fond uni (magenta par défaut) que le streamer retire dans OBS avec le filtre « Clé de couleur » :
@@ -24,8 +24,8 @@
   const FLAT = !CLEAR && !/^#[0-9a-f]{6}$/i.test(CFG.bg);
   const BG = CLEAR ? "transparent" : !FLAT ? CFG.bg : CFG.bg === "card" ? "#0f172a" : "#ff00ff";
   const T = {
-    fr: { session: "Session", noGame: "Pas encore de partie", sessTip: "Points gagnés depuis le début de la session (parties des 6 dernières heures)", season: "S", W: "V", L: "D", win: "VICTOIRE", loss: "DÉFAITE", vs: "vs", today: "Session : parties des 6 dernières heures", est: "Score estimé après la dernière partie", open: "Ouvre une page lucksack.gg/player/…", obsOk: "envoyé à OBS", obsKo: "OBS non connecté (OBS ouvert ? WebSocket activé ? mot de passe ?)", apiKo: "erreur lucksack", src: "données lucksack.gg" },
-    en: { session: "Session", noGame: "No game yet", sessTip: "Points won since the session started (games from the last 6 hours)", season: "S", W: "W", L: "L", win: "VICTORY", loss: "DEFEAT", vs: "vs", today: "Session: games from the last 6 hours", est: "Estimated score after the last game", open: "Open a lucksack.gg/player/… page", obsOk: "sent to OBS", obsKo: "OBS not connected (OBS open? WebSocket enabled? password?)", apiKo: "lucksack error", src: "data by lucksack.gg" },
+    fr: { session: "Session", noGame: "Pas encore de partie", sessTip: "Points gagnés depuis le début de la session (parties des 6 dernières heures)", season: "S", W: "V", L: "D", win: "VICTOIRE", loss: "DÉFAITE", vs: "vs", today: "Session : parties des 6 dernières heures", est: "Score estimé après la dernière partie", open: "Ouvre une page lucksack.gg/player/…", obsOk: "envoyé à OBS", obsKo: "OBS non connecté (OBS ouvert ? WebSocket activé ? mot de passe ?)", apiKo: "erreur lucksack", src: "données lucksack.gg", cutoff: "Cutoff", cutEnd: "fin ≈", cutVs: "vs S", cutSoon: "Cutoffs : 14 derniers jours de la saison", cutTip: "Cutoff actuel, puis estimation de fin d'après la saison précédente (pas une prédiction)" },
+    en: { session: "Session", noGame: "No game yet", sessTip: "Points won since the session started (games from the last 6 hours)", season: "S", W: "W", L: "L", win: "VICTORY", loss: "DEFEAT", vs: "vs", today: "Session: games from the last 6 hours", est: "Estimated score after the last game", open: "Open a lucksack.gg/player/… page", obsOk: "sent to OBS", obsKo: "OBS not connected (OBS open? WebSocket enabled? password?)", apiKo: "lucksack error", src: "data by lucksack.gg", cutoff: "Cutoff", cutEnd: "end ≈", cutVs: "vs S", cutSoon: "Cutoffs: last 14 days of the season", cutTip: "Current cutoff, then end-of-season estimate based on the previous season (not a prediction)" },
   }[CFG.lang === "en" ? "en" : "fr"];
   const id = CFG.demo ? "demo" : CFG.relay ? "relay" : (location.pathname.match(/\/player\/(\d+)/) || [])[1];
   const API = "https://api.lucksack.gg";
@@ -102,6 +102,19 @@
     .src{position:absolute;top:1px;right:10px;font-size:6.5px;line-height:1;letter-spacing:.3px;color:#64748b;pointer-events:none}
     .flash{animation:flash 1.2s ease-out}
     @keyframes flash{from{box-shadow:inset 0 0 0 3px var(--c)}to{box-shadow:inset 0 0 0 0 transparent}}
+    /* Cutoffs : cutoff actuel en gros, estimation de fin dessous ; rang du joueur surligné, couleur selon sa marge */
+    .cut{width:100%;display:flex;justify-content:space-between;align-items:stretch}
+    .cut .lead{display:flex;flex-direction:column;justify-content:center;gap:2px;width:40px;flex:none;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
+    .cut .lead small{font-size:7px;font-weight:600;text-transform:none;letter-spacing:0;line-height:1.15}
+    .cut .col{flex:1;text-align:center;display:flex;flex-direction:column;align-items:center;gap:1px;padding:2px 0;border-radius:6px;font-variant-numeric:tabular-nums}
+    .cut .col b{font-size:13px;font-weight:800}
+    .cut .col i{font-style:normal;font-size:9px;color:var(--muted)}
+    .cut .col.me{background:#1e293b;box-shadow:inset 0 -2px 0 var(--c)}
+    .cut .col.me i{color:var(--c);font-weight:700}
+    .cut .soon{margin:auto;font-size:11px;color:var(--muted)}
+    .rk{font-size:9px;font-weight:800;letter-spacing:.5px;padding:1px 5px;border-radius:4px;line-height:1.4}
+    .rk.g{background:#3b2f0b;color:var(--gold)}.rk.p{background:#2e1a3d;color:#c084fc}
+    .safe{--c:var(--win)}.tight{--c:#fb923c}.risk{--c:var(--loss)}
     /* Disposition aérée : mêmes éléments, en plus grand */
     .nohead .score{margin-left:0}.nohead .today{margin-left:auto}
   </style>`;
@@ -239,6 +252,8 @@
   if (CFG.season) addSlide(`<div class="season"><span id="sname"></span><b id="srec">–</b><b id="swr">–</b><b id="srank">–</b></div>`);
   if (CFG.mobs) addSlide(`<div class="mobs" id="mobs"></div>`);
   if (CFG.draft) addSlide(`<div class="dwrap"><div class="dhead" id="dhead"></div><div class="draft"><div class="team" id="dmy"></div><span class="vs">VS</span><div class="team" id="dop"></div></div></div>`);
+  // Cutoffs en dernier : jamais le premier panneau affiché tant qu'il peut être masqué (hors des 14 derniers jours)
+  if (CFG.cutoff) addSlide(`<div class="cut" id="cut" title="${T.cutTip}"></div>`);
   if (!slides.length) { $("panel").style.display = "none"; $("card").classList.add("mini"); }
 
   // Mode démo (aperçu de la page d'installation) : données figées au lieu de l'API,
@@ -246,7 +261,7 @@
   const D = CFG.demo;
   if (D) D.matches.forEach((x, i) => { if (i < 30) x.battle_time = new Date(Date.now() - i * 600e3).toISOString(); });
   // Relais : mêmes réponses, tirées des dernières données reçues d'OBS (catalogue réduit aux monstres utiles).
-  const R = () => snap ? { season: snap.season, summary: snap.sum, matches: snap.matches, picks: snap.picks, catalog: snap.cat }
+  const R = () => snap ? { season: snap.season, summary: snap.sum, matches: snap.matches, picks: snap.picks, catalog: snap.cat, cut: snap.cut }
     : (() => { throw new Error("OBS : en attente des données de l'onglet lucksack"); })();
   const get = D || CFG.relay
     ? async (url) => { const S = D || R();
@@ -258,7 +273,7 @@
       if (!r.ok) throw new Error(url.split("?")[0] + " → " + r.status);
       return r.json();
     };
-  let season = null, catalog = null, shownGames = null, cache = null, seenTotal = null;
+  let season = null, seasons = null, catalog = null, shownGames = null, cache = null, seenTotal = null;
   const SESSION = 6 * 3600e3; // durée de la fenêtre glissante d'une session
   const img = (mid) => (catalog?.[mid] ? IMG + catalog[mid].image : "");
 
@@ -284,10 +299,75 @@
   const team = (ids, lead, ban) => ids.map((m) =>
     `<div class="pick${m === lead ? " lead" : ""}${m === ban ? " ban" : ""}"><img src="${img(m)}" alt=""></div>`).join("");
 
+  // Cutoffs de rang (option) : affichés seulement pendant les 14 derniers jours de la saison. Deux requêtes
+  // (cutoff actuel + historique de la saison précédente, ce dernier une seule fois), relues toutes les heures,
+  // toutes les 30 min dans les 2 derniers jours. Rien n'est demandé avant J-14 : seule la date est vérifiée.
+  // Estimation de fin = cutoff actuel + ce que le cutoff a pris la saison précédente entre le même nombre de jours
+  // avant la fin et la fin. Comme la vue « Compare » de lucksack, la fin de la saison précédente est son dernier relevé.
+  const RANKS = { 12: "P2", 13: "P3", 14: "G1", 15: "G2", 16: "G3" };
+  const DAY = 864e5;
+  let cut = null, cutAt = 0, prevHist = null;
+  async function loadCutoff() {
+    if (D) return void (cut = D.cutoff || null); // aperçu : valeurs figées
+    if (CFG.relay) return void (cut = R().cut || null); // relais : calculé par l'onglet lucksack
+    const act = seasons?.find((s) => s.is_active && s.season_number);
+    const left = Date.parse(act?.end_at) - Date.now();
+    if (!(left > 0 && left <= 14 * DAY)) return void (cut = null);
+    if (cut && Date.now() - cutAt < (left <= 2 * DAY ? 30 : 60) * 60e3) return;
+    const prev = seasons.filter((s) => s.season_type === "regular" && !s.is_active && s.season_number)
+      .sort((a, b) => b.season_number - a.season_number)[0];
+    if (!prev) return void (cut = null);
+    try {
+      const [now, hist] = await Promise.all([
+        get(`/rank-cutoffs/current?season=${act.partition_key}`),
+        prevHist || get(`/rank-cutoffs/history?season=${prev.partition_key}&granularity=daily`),
+      ]);
+      prevHist = hist;
+      const ranks = [];
+      for (const b of Object.keys(RANKS).map(Number)) {
+        const c = now.find((x) => x.bracket === b);
+        const h = hist.filter((x) => x.bracket === b).map((x) => [Date.parse(x.recorded_at), x.cutoff_score]).sort((x, y) => x[0] - y[0]);
+        if (!c || !h.length) continue;
+        // Valeur de la saison précédente au même nombre de jours avant sa fin, interpolée entre deux relevés quotidiens
+        const end = h.at(-1), t = end[0] - left;
+        let v = h[0][1];
+        for (let i = 1; i < h.length; i++) {
+          if (h[i][0] < t) { v = h[i][1]; continue; }
+          const [t0, v0] = h[i - 1], [t1, v1] = h[i];
+          v = t <= t0 ? v0 : v0 + ((v1 - v0) * (t - t0)) / (t1 - t0);
+          break;
+        }
+        ranks.push({ name: RANKS[b], now: c.cutoff_score, end: Math.max(c.cutoff_score, Math.round(c.cutoff_score + end[1] - v)) });
+      }
+      cut = ranks.length ? { prev: prev.season_number, ranks } : null;
+      cutAt = Date.now();
+    } catch (err) { console.error(err); } // on garde les derniers cutoffs connus, la carte continue
+  }
+  // Rang surligné : le plus haut dont le joueur dépasse le cutoff actuel. Couleur : son score (estimé après la
+  // dernière partie) face à l'estimation de fin de ce rang. Vert à +14 (une défaite ne le fait pas passer dessous),
+  // orange de 0 à +13, rouge en dessous.
+  function showCutoff(score) {
+    const el = $("cut"), slide = el.parentElement;
+    slide.dataset.off = cut ? "" : "1";
+    if (!cut) { el.innerHTML = `<span class="soon">${T.cutSoon}</span>`; return; }
+    const me = cut.ranks.findLastIndex((r) => score >= r.now);
+    el.innerHTML = `<div class="lead"><span>${T.cutoff}</span><small>${T.cutEnd}<br>${T.cutVs}${cut.prev}</small></div>`
+      + cut.ranks.map((r, i) => {
+        const cls = "rk " + (r.name[0] === "G" ? "g" : "p");
+        if (i !== me) return `<div class="col"><span class="${cls}">${r.name}</span><b>${r.now}</b><i>≈${r.end}</i></div>`;
+        const gap = score - r.end, zone = gap >= 14 ? "safe" : gap >= 0 ? "tight" : "risk";
+        return `<div class="col me ${zone}"><span class="${cls}">${r.name}</span><b>${r.now}</b><i>≈${r.end} ${gap > 0 ? "+" : gap < 0 ? "−" : ""}${Math.abs(gap)}</i></div>`;
+      }).join("");
+  }
+
   async function update() {
     try {
       if (CFG.relay) season = catalog = null; // relais : tout vient des dernières données reçues
-      if (!season) season = (await get("/seasons")).find((s) => s.is_active && s.season_number)?.season_number;
+      if (!season) {
+        seasons = await get("/seasons");
+        season = seasons.find((s) => s.is_active && s.season_number)?.season_number;
+      }
+      if (CFG.cutoff) await loadCutoff();
       // Économie de requêtes (promis à lucksack) : le résumé à chaque tour, les parties et les picks
       // seulement quand le nombre de parties de la saison change.
       const sum = await get(`/players/${id}/summary?season=${season}`);
@@ -319,7 +399,7 @@
         const ids = new Set(p.map((x) => x.monster_id));
         for (const x of matches) for (const k of [...x.my_monsters, ...x.opponent_monsters, x.my_bans, x.opponent_bans]) ids.add(k);
         const cat = [...ids].filter((k) => catalog?.[k]).map((k) => ({ com2us_id: k, image: catalog[k].image }));
-        snap = { kind: "data", season, sum, matches, picks: p, cat };
+        snap = { kind: "data", season, sum, matches, picks: p, cat, cut };
         obs.send(snap);
       }
 
@@ -390,6 +470,7 @@
         $("dmy").innerHTML = team(last.my_monsters, last.my_leader, last.my_bans);
         $("dop").innerHTML = team(last.opponent_monsters, last.opponent_leader, last.opponent_bans);
       }
+      if (CFG.cutoff) showCutoff(e ? e.score : s.current_score);
       $("err").style.display = "none";
       apiErr = null; showStatus();
     } catch (err) {
@@ -404,7 +485,8 @@
     let i = 0;
     every(() => {
       slides[i].classList.remove("on");
-      i = (i + 1) % slides.length;
+      // Panneau masqué (cutoffs hors des 14 derniers jours) : on passe au suivant
+      for (let k = 1; k <= slides.length; k++) if (slides[(i + k) % slides.length].dataset.off !== "1") { i = (i + k) % slides.length; break; }
       slides[i].classList.add("on");
     }, Math.max(5, CFG.rotateSec) * 1000);
   }
