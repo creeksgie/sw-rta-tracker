@@ -99,7 +99,7 @@
     @keyframes grow{from{opacity:0}to{opacity:1}}
     .errdot{position:absolute;top:4px;left:4px;width:6px;height:6px;border-radius:50%;background:var(--loss);display:none}
     /* Crédit demandé par lucksack, toujours visible : logé dans la marge haute, il n'agrandit pas la carte */
-    .src{position:absolute;top:1px;right:10px;font-size:6.5px;line-height:1;letter-spacing:.3px;color:#64748b;pointer-events:none}
+    .src{position:absolute;top:1px;right:10px;font-size:8px;line-height:1;letter-spacing:.3px;color:#94a3b8;pointer-events:none}
     .flash{animation:flash 1.2s ease-out}
     @keyframes flash{from{box-shadow:inset 0 0 0 3px var(--c)}to{box-shadow:inset 0 0 0 0 transparent}}
     /* Cutoffs : cutoff actuel en gros, estimation de fin dessous ; rang du joueur surligné, couleur selon sa marge */
@@ -269,7 +269,9 @@
         : url.includes("/summary") ? S.summary : url.includes("/matches") ? { matches: S.matches }
         : url.includes("/picks") ? S.picks : S.catalog; }
     : async (url) => {
-      const r = await fetch(url.startsWith("http") ? url : API + url, { cache: "no-store" }); // lucksack autorise 60 s de cache : on veut le dernier résultat
+      // L'API de lucksack est mise en cache 60 s par Cloudflare (pas seulement par le navigateur) : sans le
+      // paramètre _ unique, une partie pouvait mettre jusqu'à 1 min 30 à apparaître. Même nombre de requêtes.
+      const r = await fetch(url.startsWith("http") ? url : API + url + (url.includes("?") ? "&" : "?") + "_=" + Date.now(), { cache: "no-store" });
       if (!r.ok) throw new Error(url.split("?")[0] + " → " + r.status);
       return r.json();
     };
