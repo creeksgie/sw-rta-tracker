@@ -8,7 +8,13 @@
 // obsPass (mot de passe du serveur WebSocket d'OBS) et obsPort (4455 par défaut).
 let cfg = {};
 try { cfg = JSON.parse(decodeURIComponent(location.hash.slice(1)) || "{}"); } catch {}
-fetch("overlay.js", { cache: "no-store" }).then((r) => r.text()).then((code) =>
-  (0, eval)(code.replace(/^\s*\/\/.*$/gm, "").replace("/*CFG*/{}", () => JSON.stringify({ ...cfg, relay: true, bg: "transparent" }))));
+// Comme le favori « chargeur » : window.__rtaSRC / __rtaCode / __rtaCFG permettent à l'overlay de vérifier
+// toutes les 10 min si overlay.js a changé et de se relancer tout seul, sans rafraîchir la source dans OBS.
+window.__rtaCFG = { ...cfg, relay: true, bg: "transparent" };
+window.__rtaSRC = new URL("overlay.js", location.href).href;
+fetch("overlay.js", { cache: "no-store" }).then((r) => r.text()).then((code) => {
+  window.__rtaCode = code;
+  (0, eval)(code.replace(/^\s*\/\/.*$/gm, "").replace("/*CFG*/{}", "window.__rtaCFG"));
+});
 </script>
 </body></html>
