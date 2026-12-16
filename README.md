@@ -21,7 +21,7 @@ Free, nothing to install, ready in 5 minutes. The setup page is available in Eng
   stay in the background or minimized: only its script needs to run (a local WebRTC connection keeps Chrome from
   pausing it), the browser doesn't have to draw it.
 - **Streamlabs Desktop** has no such WebSocket server: its *Remote Control* API (`ws://127.0.0.1:59650/api/websocket`,
-  token from Settings → Remote Control) can't broadcast messages, so the data goes through a hidden *Color* source
+  token from Settings → Mobile → Third Party Connections) can't broadcast messages, so the data goes through a hidden *Color* source
   named `RTA données`. The tab writes the data into its settings; `live.html` is notified when it changes and reads it.
 - Everything runs **on the streamer's PC**: no server, no account, no data goes through this project.
 - Without the WebSocket: the bookmark turns the page into the card, captured with an OBS window capture (Firefox
