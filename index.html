@@ -25,6 +25,7 @@
   .muted { color: var(--muted); font-size: 14px; } a { color: var(--accent); }
   kbd { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font-size: 13px; }
   [data-l] { display: none; } body.fr [data-l=fr], body.en [data-l=en] { display: revert; }
+  html[data-app=obs] [data-app=slobs], html[data-app=slobs] [data-app=obs] { display: none; }
   footer { margin-top: 28px; color: var(--muted); font-size: 13px; }
   .stage { display: grid; place-items: center; padding: 34px 16px; margin-top: 18px; border-radius: 12px;
     background: radial-gradient(ellipse at 20% 0%, #4c1d95 0%, transparent 55%), radial-gradient(ellipse at 90% 100%, #0e7490 0%, transparent 50%), #0b1020; }
@@ -83,20 +84,29 @@
 </section>
 
 <section>
-  <h2><span class="n">2</span><span data-l="fr">Active le serveur WebSocket d'OBS (une seule fois)</span><span data-l="en">Turn on OBS's WebSocket server (once)</span></h2>
+  <h2><span class="n">2</span><span data-l="fr">Relie l'overlay à ton logiciel de stream (une seule fois)</span><span data-l="en">Connect the overlay to your streaming software (once)</span></h2>
   <p class="muted">
-    <span data-l="fr">L'onglet lucksack envoie les données à OBS, qui dessine lui-même la carte. Tout reste sur ton PC : rien ne passe par internet, à part la lecture de lucksack.</span>
-    <span data-l="en">The lucksack tab sends the data to OBS, which draws the card itself. Everything stays on your PC: nothing goes over the internet, apart from reading lucksack.</span>
+    <span data-l="fr">L'onglet lucksack envoie les données à ton logiciel de stream, qui dessine lui-même la carte. Tout reste sur ton PC : rien ne passe par internet, à part la lecture de lucksack.</span>
+    <span data-l="en">The lucksack tab sends the data to your streaming software, which draws the card itself. Everything stays on your PC: nothing goes over the internet, apart from reading lucksack.</span>
   </p>
-  <ol>
+  <label class="opt"><span data-l="fr">Logiciel de stream</span><span data-l="en">Streaming software</span>
+    <select id="app"><option value="obs">OBS Studio</option><option value="slobs">Streamlabs Desktop</option></select></label>
+  <ol data-app="obs">
     <li><span data-l="fr">Dans OBS : <b>Outils</b> → <b>Paramètres du serveur WebSocket</b> → coche <b>Activer le serveur WebSocket</b> → <b>Appliquer</b>.</span>
         <span data-l="en">In OBS: <b>Tools</b> → <b>WebSocket Server Settings</b> → tick <b>Enable WebSocket server</b> → <b>Apply</b>.</span></li>
-    <li><span data-l="fr">Clique sur <b>Afficher les infos de connexion</b>, copie le <b>mot de passe</b> et colle-le ici :</span>
-        <span data-l="en">Click <b>Show Connect Info</b>, copy the <b>password</b> and paste it here:</span>
+    <li><span data-l="fr">Clique sur <b>Afficher les infos de connexion</b>, copie le <b>mot de passe</b> et colle-le dans la case ci-dessous.</span>
+        <span data-l="en">Click <b>Show Connect Info</b>, copy the <b>password</b> and paste it in the box below.</span></li>
+  </ol>
+  <ol data-app="slobs">
+    <li><span data-l="fr">Dans Streamlabs : <b>Paramètres</b> → <b>Remote Control</b> (contrôle à distance) → clique sur le QR code, puis sur <b>Show details</b>.</span>
+        <span data-l="en">In Streamlabs: <b>Settings</b> → <b>Remote Control</b> → click the QR code, then <b>Show details</b>.</span></li>
+    <li><span data-l="fr">Copie le <b>jeton</b> (<i>Token</i>) et colle-le dans la case ci-dessous. Une source cachée <b>RTA données</b> apparaîtra dans Streamlabs : c'est par elle que passent les données, ne la supprime pas.</span>
+        <span data-l="en">Copy the <b>Token</b> and paste it in the box below. A hidden <b>RTA données</b> source will show up in Streamlabs: the data goes through it, don't delete it.</span></li>
+  </ol>
+  <p><span data-app="obs"><span data-l="fr">Mot de passe</span><span data-l="en">Password</span></span><span data-app="slobs"><span data-l="fr">Jeton</span><span data-l="en">Token</span></span>
         <input type="text" id="obsPass" autocomplete="off" spellcheck="false" style="width: 200px">
         <span class="muted"><span data-l="fr">Port</span><span data-l="en">Port</span>
-        <input type="number" id="obsPort" value="4455" min="1" max="65535" style="width: 80px"></span></li>
-  </ol>
+        <input type="number" id="obsPort" value="4455" min="1" max="65535" style="width: 80px"></span></p>
 </section>
 
 <section>
@@ -127,10 +137,12 @@
 </section>
 
 <section>
-  <h2><span class="n">5</span><span data-l="fr">Ajoute la carte dans OBS</span><span data-l="en">Add the card to OBS</span></h2>
+  <h2><span class="n">5</span><span data-l="fr">Ajoute la carte dans ton logiciel de stream</span><span data-l="en">Add the card to your streaming software</span></h2>
   <ol>
-    <li><span data-l="fr">Dans ta scène : <b>Sources</b> → <b>+</b> → <b>Navigateur</b> → OK.</span>
+    <li data-app="obs"><span data-l="fr">Dans ta scène : <b>Sources</b> → <b>+</b> → <b>Navigateur</b> → OK.</span>
         <span data-l="en">In your scene: <b>Sources</b> → <b>+</b> → <b>Browser</b> → OK.</span></li>
+    <li data-app="slobs"><span data-l="fr">Dans ta scène : <b>Sources</b> → <b>+</b> → <b>Browser Source</b> (source navigateur) → <b>Add Source</b>.</span>
+        <span data-l="en">In your scene: <b>Sources</b> → <b>+</b> → <b>Browser Source</b> → <b>Add Source</b>.</span></li>
     <li><span data-l="fr">Dans <b>URL</b>, colle cette adresse :</span><span data-l="en">In <b>URL</b>, paste this address:</span>
         <pre class="flags"><code id="liveurl"></code></pre>
         <button type="button" id="copylive"><span data-l="fr">Copier</span><span data-l="en">Copy</span></button></li>
@@ -190,7 +202,7 @@
 
 <script>
 const $ = (id) => document.getElementById(id);
-const opts = ["header", "estimate", "session", "season", "mobs", "draft", "cutoff", "rotateSec", "lang", "bg", "scale", "obs", "obsPass", "obsPort"];
+const opts = ["header", "estimate", "session", "season", "mobs", "draft", "cutoff", "rotateSec", "lang", "bg", "scale", "obs", "app", "obsPass", "obsPort"];
 let code = "";
 
 const saved = JSON.parse(localStorage.getItem("rta-opts") || "{}");
@@ -242,7 +254,14 @@ const loader = async (CFG, SRC, EMBED) => {
   (0, eval)(c.replace(/^\s*\/\/.*$/gm, "").replace("/*CFG*/{}", "window.__rtaCFG"));
 };
 
+// Port par défaut du logiciel de stream : changé avec le logiciel, sauf si le streamer en a mis un autre.
+const PORTS = { obs: 4455, slobs: 59650 };
+$("app").addEventListener("input", () => {
+  if (Object.values(PORTS).includes(Number($("obsPort").value))) $("obsPort").value = PORTS[$("app").value];
+});
+
 function build() {
+  document.documentElement.dataset.app = $("app").value;
   const cfg = {};
   for (const k of opts) cfg[k] = val($(k));
   localStorage.setItem("rta-opts", JSON.stringify(cfg));

@@ -24,8 +24,8 @@
   const FLAT = !CLEAR && !/^#[0-9a-f]{6}$/i.test(CFG.bg);
   const BG = CLEAR ? "transparent" : !FLAT ? CFG.bg : CFG.bg === "card" ? "#0f172a" : "#ff00ff";
   const T = {
-    fr: { session: "Session", noGame: "Pas encore de partie", sessTip: "Points gagnés depuis le début de la session (parties des 6 dernières heures)", season: "S", W: "V", L: "D", win: "VICTOIRE", loss: "DÉFAITE", vs: "vs", today: "Session : parties des 6 dernières heures", est: "Score estimé après la dernière partie", open: "Ouvre une page lucksack.gg/player/…", obsOk: "envoyé à OBS", obsKo: "OBS non connecté (OBS ouvert ? WebSocket activé ? mot de passe ?)", apiKo: "erreur lucksack", src: "données lucksack.gg", cutoff: "Cutoff", cutEnd: "fin ≈", cutVs: "vs S", cutSoon: "Cutoffs : 14 derniers jours de la saison", cutTip: "Cutoff actuel, puis estimation de fin d'après la saison précédente (pas une prédiction)" },
-    en: { session: "Session", noGame: "No game yet", sessTip: "Points won since the session started (games from the last 6 hours)", season: "S", W: "W", L: "L", win: "VICTORY", loss: "DEFEAT", vs: "vs", today: "Session: games from the last 6 hours", est: "Estimated score after the last game", open: "Open a lucksack.gg/player/… page", obsOk: "sent to OBS", obsKo: "OBS not connected (OBS open? WebSocket enabled? password?)", apiKo: "lucksack error", src: "data by lucksack.gg", cutoff: "Cutoff", cutEnd: "end ≈", cutVs: "vs S", cutSoon: "Cutoffs: last 14 days of the season", cutTip: "Current cutoff, then end-of-season estimate based on the previous season (not a prediction)" },
+    fr: { session: "Session", noGame: "Pas encore de partie", sessTip: "Points gagnés depuis le début de la session (parties des 6 dernières heures)", season: "S", W: "V", L: "D", win: "VICTOIRE", loss: "DÉFAITE", vs: "vs", today: "Session : parties des 6 dernières heures", est: "Score estimé après la dernière partie", open: "Ouvre une page lucksack.gg/player/…", obsOk: "envoyé à {app}", obsKo: "OBS non connecté (OBS ouvert ? WebSocket activé ? mot de passe ?)", slKo: "Streamlabs non connecté (Streamlabs ouvert ? Contrôle à distance activé ? jeton ?)", apiKo: "erreur lucksack", src: "données lucksack.gg", cutoff: "Cutoff", cutEnd: "fin ≈", cutVs: "vs S", cutSoon: "Cutoffs : 14 derniers jours de la saison", cutTip: "Cutoff actuel, puis estimation de fin d'après la saison précédente (pas une prédiction)" },
+    en: { session: "Session", noGame: "No game yet", sessTip: "Points won since the session started (games from the last 6 hours)", season: "S", W: "W", L: "L", win: "VICTORY", loss: "DEFEAT", vs: "vs", today: "Session: games from the last 6 hours", est: "Estimated score after the last game", open: "Open a lucksack.gg/player/… page", obsOk: "sent to {app}", obsKo: "OBS not connected (OBS open? WebSocket enabled? password?)", slKo: "Streamlabs not connected (Streamlabs open? Remote Control enabled? token?)", apiKo: "lucksack error", src: "data by lucksack.gg", cutoff: "Cutoff", cutEnd: "end ≈", cutVs: "vs S", cutSoon: "Cutoffs: last 14 days of the season", cutTip: "Current cutoff, then end-of-season estimate based on the previous season (not a prediction)" },
   }[CFG.lang === "en" ? "en" : "fr"];
   const id = CFG.demo ? "demo" : CFG.relay ? "relay" : (location.pathname.match(/\/player\/(\d+)/) || [])[1];
   const API = "https://api.lucksack.gg";
@@ -36,6 +36,8 @@
   // alors la page lucksack telle quelle : la carte est seulement calculée en mémoire, et un petit badge indique
   // l'état. Sinon (capture de fenêtre), la page est remplacée par la carte.
   const SEND = !!CFG.obs && !CFG.demo && !CFG.relay;
+  // Logiciel de stream qui dessine la carte : OBS (défaut) ou Streamlabs Desktop.
+  const SLOBS = CFG.app === "slobs", APP = SLOBS ? "Streamlabs" : "OBS";
 
   // lucksack est une appli React (Next.js) qui pilote toute la page. Son code continue de tourner après
   // notre remplacement, et un de ses rafraîchissements peut vider le <body> (il ne restait alors que
@@ -161,10 +163,10 @@
   const showStatus = () => {
     if (!SEND) return;
     const ok = obs?.ready && !apiErr;
-    badge.textContent = "RTA Overlay → " + (!id ? T.open : !obs?.ready ? "✗ " + T.obsKo : apiErr ? "✗ " + T.apiKo : "✓ " + T.obsOk);
+    badge.textContent = "RTA Overlay → " + (!id ? T.open : !obs?.ready ? "✗ " + (SLOBS ? T.slKo : T.obsKo) : apiErr ? "✗ " + T.apiKo : "✓ " + T.obsOk.replace("{app}", APP));
     badge.title = apiErr || "";
     badge.style.borderColor = ok ? "#22c55e" : "#ef4444";
-    document.title = `RTA live · OBS ${ok ? "✓" : "✗"}`;
+    document.title = `RTA live · ${APP} ${ok ? "✓" : "✗"}`;
     if (!badge.isConnected) document.body?.append(badge);
   };
   if (SEND) every(showStatus, 5000);
@@ -201,8 +203,65 @@
   // - relais (live.html dans une source Navigateur d'OBS, CFG.relay) : reçoit ces données et dessine la carte.
   // Tout passe par ws://127.0.0.1, rien ne sort de l'ordinateur. Mot de passe : celui du serveur WebSocket
   // d'OBS (vide si l'authentification y est désactivée).
+  // Streamlabs Desktop (CFG.app = "slobs") n'a pas ce serveur WebSocket mais son API « Contrôle à distance »
+  // (Paramètres → Contrôle à distance, jeton dans CFG.obsPass, port 59650). Elle ne sait pas diffuser un
+  // message : les données passent par une source cachée « RTA données » (une source Couleur, dans aucune
+  // scène, donc jamais affichée). L'onglet écrit les données dans ses réglages, live.html est prévenu quand
+  // elle change et les relit. Les données y restent : live.html les retrouve aussitôt après un redémarrage.
   let obs = null, snap = null, snapAt = 0; // snap : dernières données, envoyées à OBS (onglet) ou reçues d'OBS (live.html)
-  if (!CFG.demo && (CFG.obs || CFG.relay)) {
+  if (!CFG.demo && (CFG.obs || CFG.relay) && SLOBS) {
+    window.__rtaWS?.close();
+    const BOX = "RTA données";
+    let box = null, boxId = null, nid = 0, wait = {}; // box : la source dans les requêtes, Source["id"]
+    obs = { ready: false, send(data) {
+      if (this.ready) call(box, "updateSettings", { rta: JSON.stringify(data) }).catch((e) => console.error(e));
+    } };
+    // Requête JSON-RPC : resource = un service (« SourcesService ») ou une source (« Source["id"] »).
+    function call(resource, method, ...args) {
+      return new Promise((res, rej) => {
+        const i = ++nid;
+        wait[i] = [res, rej];
+        obs.ws.send(JSON.stringify({ jsonrpc: "2.0", id: i, method, params: { resource, args } }));
+      });
+    }
+    const read = async () => {
+      const x = (await call(box, "getSettings")).rta;
+      if (x) { snap = JSON.parse(x); snapAt = Date.now(); update(); }
+    };
+    const connect = () => {
+      const ws = (window.__rtaWS = obs.ws = new WebSocket(`ws://127.0.0.1:${Number(CFG.obsPort) || 59650}/api/websocket`));
+      nid = 0; wait = {};
+      ws.onmessage = (e) => {
+        for (const line of String(e.data).split("\n")) {
+          if (!line) continue;
+          const m = JSON.parse(line);
+          if (m.result?._type === "EVENT") { if (CFG.relay && m.result.data?.sourceId === boxId) read().catch(() => {}); }
+          else if (wait[m.id]) { wait[m.id][m.error ? 1 : 0](m.error ? new Error(m.error.message) : m.result); delete wait[m.id]; }
+        }
+      };
+      ws.onopen = async () => {
+        try {
+          await call("TcpServerService", "auth", CFG.obsPass || "");
+          let s = (await call("SourcesService", "getSourcesByName", BOX))[0];
+          if (!s && !CFG.relay) s = await call("SourcesService", "createSource", BOX, "color_source", {});
+          if (!s) throw new Error("Streamlabs : source « " + BOX + " » pas encore créée par l'onglet lucksack");
+          box = s.resourceId; boxId = s.sourceId;
+          obs.ready = true;
+          showStatus();
+          if (CFG.relay) { await call("SourcesService", "sourceUpdated"); await read(); }
+          else if (snap) obs.send(snap);
+        } catch (err) { console.error(err); ws.close(); }
+      };
+      ws.onclose = () => {
+        obs.ready = false;
+        showStatus();
+        if (window.__rtaWS === ws) setTimeout(connect, 5000); // une version relancée a pris la main : on s'arrête
+      };
+    };
+    connect();
+    // Filet si un événement se perd : relecture toutes les 15 s.
+    if (CFG.relay) every(() => obs.ready && read().catch(() => {}), 15000);
+  } else if (!CFG.demo && (CFG.obs || CFG.relay)) {
     window.__rtaWS?.close();
     const sha = async (s) => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))));
     obs = { ready: false, send(data) {
@@ -405,7 +464,7 @@
         const ids = new Set(p.map((x) => x.monster_id));
         for (const x of matches) for (const k of [...x.my_monsters, ...x.opponent_monsters, x.my_bans, x.opponent_bans]) ids.add(k);
         const cat = [...ids].filter((k) => catalog?.[k]).map((k) => ({ com2us_id: k, image: catalog[k].image }));
-        snap = { kind: "data", season, sum, matches, picks: p, cat, cut };
+        snap = { kind: "data", at: Date.now(), season, sum, matches, picks: p, cat, cut };
         obs.send(snap);
       }
 
