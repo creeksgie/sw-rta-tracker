@@ -34,7 +34,6 @@
   /* index.html#shot : seulement l'aperçu, pour générer la capture du README */
   body.shot { margin: 0; padding: 0; max-width: none; } body.shot > :not(.stage, script) { display: none !important; }
   body.shot .stage { margin: 0; border-radius: 0; padding: 40px 30px; } body.shot .stage p { display: none; }
-  details { margin-top: 14px; } summary { cursor: pointer; color: var(--accent); font-weight: 600; }
   pre.flags { white-space: pre-wrap; word-break: break-all; background: #0b1020; border: 1px solid #2a3447; border-radius: 8px; padding: 8px 10px; margin: 8px 0 6px; font-size: 12px; }
 </style>
 </head>
@@ -154,45 +153,6 @@
     <span data-l="fr">La carte relit les données toutes les 30 secondes : une partie apparaît en général pendant la draft suivante. Un point rouge en haut à droite signale une erreur de connexion.</span>
     <span data-l="en">The card reloads its data every 30 seconds: a game usually shows up during the next draft. A red dot in the top-right corner means a connection error.</span>
   </p>
-  <details>
-    <summary><span data-l="fr">Sans le WebSocket : capture de fenêtre avec Firefox</span><span data-l="en">Without the WebSocket: window capture with Firefox</span></summary>
-    <p class="muted">
-      <span data-l="fr">La carte est filmée dans une fenêtre du navigateur. Uniquement avec <b>Firefox</b> : Chrome, Edge et Brave arrêtent de la dessiner quand le jeu la recouvre, et la carte se fige.</span>
-      <span data-l="en">The card is captured from a browser window. <b>Firefox</b> only: Chrome, Edge and Brave stop drawing it when the game covers it, and the card freezes.</span>
-    </p>
-    <label class="opt"><input type="checkbox" id="obs" checked>
-      <span data-l="fr"><b>Décoche</b> cette case : la carte s'affiche alors dans l'onglet au lieu d'être envoyée à OBS (puis glisse à nouveau le favori, étape 3)</span><span data-l="en"><b>Untick</b> this box: the card then shows in the tab instead of being sent to OBS (then drag the bookmark again, step 3)</span></label>
-      <label class="opt">
-        <span data-l="fr">Fond</span><span data-l="en">Background</span>
-        <select id="bg">
-          <option value="guide">Magenta – repère pour rogner pile au bord / guide to crop exactly at the edge</option>
-          <option value="card">Sombre / Dark</option>
-        </select></label>
-    <ol>
-    <li><span data-l="fr">Lance l'overlay (étape 4) dans une nouvelle fenêtre Firefox (<kbd>Ctrl</kbd> + <kbd>N</kbd>), avec la carte comme seul onglet. Elle peut être cachée derrière le jeu, mais pas réduite.</span>
-        <span data-l="en">Start the overlay (step 4) in a new Firefox window (<kbd>Ctrl</kbd> + <kbd>N</kbd>), with the card as its only tab. It can sit behind the game, but don't minimize it.</span></li>
-    <li><span data-l="fr">Dans ta scène : <b>Sources</b> → <b>+</b> → <b>Capture de fenêtre</b> → OK.</span>
-        <span data-l="en">In your scene: <b>Sources</b> → <b>+</b> → <b>Window Capture</b> → OK.</span></li>
-        <li><span data-l="fr">Fenêtre : choisis <b>[firefox.exe] RTA live</b>. Méthode de capture : <b>Windows 10 (1903 et plus)</b>. Décoche « Capturer le curseur ».</span>
-            <span data-l="en">Window: pick <b>[firefox.exe] RTA live</b>. Capture method: <b>Windows 10 (1903 and up)</b>. Untick "Capture Cursor".</span></li>
-        <li><span data-l="fr">Rogne pile autour de la carte <b>avec un filtre</b> (pas avec <kbd>Ctrl</kbd> + <kbd>E</kbd>, sinon le masque de l'étape suivante ne tombe pas au bon endroit) :
-              clic droit sur la source → <b>Filtres</b> → sous « Filtres d'effets », <b>+</b> → <b>Rogner/Remplir</b>, puis :
-              <b>Gauche</b> = 0 · augmente <b>Haut</b> jusqu'à ce que la barre de Firefox ait complètement disparu ·
-              augmente <b>Droite</b> et <b>Bas</b> jusqu'à ce qu'il ne reste <b>plus aucun pixel magenta</b>. La carte est collée en haut à gauche de la fenêtre : quand le magenta a disparu, tu es pile au bord.
-              <br><i>Exemple</i> : Gauche <code>0</code> · Haut <code>115</code> · Droite <code>1240</code> · Bas <code>771</code>. Tes valeurs dépendront de la taille de ta fenêtre Firefox et de l'échelle d'affichage de Windows : pars de celles-ci, puis ajuste à l'œil.</span>
-            <span data-l="en">Crop exactly around the card <b>with a filter</b> (not with <kbd>Ctrl</kbd> + <kbd>E</kbd>, otherwise the mask from the next step lands in the wrong place):
-              right-click the source → <b>Filters</b> → under "Effect Filters", <b>+</b> → <b>Crop/Pad</b>, then:
-              <b>Left</b> = 0 · raise <b>Top</b> until Firefox's bar is completely gone ·
-              raise <b>Right</b> and <b>Bottom</b> until <b>no magenta pixel is left</b>. The card sits in the window's top-left corner: once the magenta is gone, you're exactly on the edge.
-              <br><i>Example</i>: Left <code>0</code> · Top <code>115</code> · Right <code>1240</code> · Bottom <code>771</code>. Your values depend on your Firefox window size and Windows display scale: start from these, then adjust by eye.</span></li>
-        <li><span data-l="fr"><i>Coins arrondis (facultatif)</i> : <button type="button" id="mask">Télécharger le masque</button> (<b>le masque n'est pas le même avec ou sans panneaux</b> : si tu actives ou désactives tous les panneaux plus tard, retélécharge-le et refais le rognage, car la hauteur de la carte change), puis dans la même fenêtre de filtres, <b>+</b> → <b>Masque d'image/Mélange</b> → Type : <b>Masque alpha (canal alpha)</b> → <b>Chemin</b> : choisis le fichier téléchargé.
-              Le masque doit être <b>sous</b> « Rogner/Remplir » dans la liste des filtres (OBS les applique de haut en bas) : utilise les flèches en bas de la liste pour le déplacer si besoin.</span>
-            <span data-l="en"><i>Rounded corners (optional)</i>: <button type="button" id="mask2">Download the mask</button> (<b>the mask is different with or without panels</b>: if you later turn all panels on or off, download it again and redo the crop, since the card height changes), then in the same filters window, <b>+</b> → <b>Image Mask/Blend</b> → Type: <b>Alpha Mask (Alpha Channel)</b> → <b>Path</b>: pick the downloaded file.
-              The mask must be <b>below</b> "Crop/Pad" in the filter list (OBS applies them top to bottom): use the arrows under the list to move it if needed.</span></li>
-        <li><span data-l="fr">Tout est enregistré dans OBS : pas besoin de le refaire à chaque stream, tant que tu ne changes pas la taille de la fenêtre Firefox.</span>
-            <span data-l="en">Everything is saved in OBS: no need to redo it every stream, as long as you don't resize the Firefox window.</span></li>
-        </ol>
-  </details>
 </section>
 
 <footer>
@@ -202,32 +162,15 @@
 
 <script>
 const $ = (id) => document.getElementById(id);
-const opts = ["header", "estimate", "session", "season", "mobs", "draft", "cutoff", "rotateSec", "lang", "bg", "scale", "obs", "app", "obsPass", "obsPort"];
+const opts = ["header", "estimate", "session", "season", "mobs", "draft", "cutoff", "rotateSec", "lang", "scale", "app", "obsPass", "obsPort"];
 let code = "";
 
 const saved = JSON.parse(localStorage.getItem("rta-opts") || "{}");
 const val = (el) => (el.type === "checkbox" ? el.checked : el.type === "number" ? Number(el.value) : el.value);
 for (const k of opts) if (k in saved) $(k)[$(k).type === "checkbox" ? "checked" : "value"] = saved[k];
-if (!$("bg").value) $("bg").value = "guide"; // anciennes options retirées
 
-// Masque PNG pour OBS (filtre Masque d'image) : rectangle arrondi aux proportions exactes de la carte.
-// OBS l'étire à la taille de la source rognée, seules les proportions comptent ; on le dessine en x4 pour des coins lisses.
-// Hauteur de la carte : 96 px avec panneaux, 46 px en bandeau fin (aucun panneau coché).
-const CARD = { w: 340, h: 96, hMini: 46, r: 10 };
-function downloadMask() {
-  const mini = !["session", "season", "mobs", "draft", "cutoff"].some((k) => $(k).checked);
-  const c = { ...CARD, h: mini ? CARD.hMini : CARD.h }, k = 4;
-  const cv = document.createElement("canvas");
-  cv.width = c.w * k; cv.height = c.h * k;
-  const g = cv.getContext("2d");
-  g.fillStyle = "#fff";
-  g.beginPath(); g.roundRect(0, 0, cv.width, cv.height, c.r * k); g.fill();
-  const a = document.createElement("a");
-  a.download = mini ? "rta-overlay-mask-mini.png" : "rta-overlay-mask.png";
-  a.href = cv.toDataURL("image/png");
-  a.click();
-}
-$("mask").onclick = $("mask2").onclick = downloadMask;
+// Taille de la carte : 340 × 96 px avec panneaux, 46 px de haut en bandeau fin (aucun panneau coché).
+const CARD = { w: 340, h: 96, hMini: 46 };
 
 function setLang(l) {
   document.body.className = l + (location.hash === "#shot" ? " shot" : "");
@@ -262,7 +205,7 @@ $("app").addEventListener("input", () => {
 
 function build() {
   document.documentElement.dataset.app = $("app").value;
-  const cfg = {};
+  const cfg = { obs: true };
   for (const k of opts) cfg[k] = val($(k));
   localStorage.setItem("rta-opts", JSON.stringify(cfg));
   if (code) {
@@ -273,7 +216,7 @@ function build() {
       : code.replace(/^\s*\/\/.*$/gm, "").replace("/*CFG*/{}", () => JSON.stringify(cfg)));
   }
   // Relais OBS : adresse de live.html avec les options d'affichage (le fond y est toujours transparent).
-  const { obs, bg, ...live } = cfg;
+  const { obs, ...live } = cfg;
   $("liveurl").textContent = new URL("live.html", location.href).href + "#" + encodeURIComponent(JSON.stringify(live));
   const mini = !cfg.session && !cfg.season && !cfg.mobs && !cfg.draft && !cfg.cutoff, k = Number(cfg.scale) || 2;
   // +4 px : la bordure de la carte (1 px en haut et en bas) et un peu de marge, sinon OBS affiche des barres de défilement.

@@ -24,9 +24,6 @@ Free, nothing to install, ready in 5 minutes. The setup page is available in Eng
   token from Settings → Mobile → Third Party Connections) can't broadcast messages, so the data goes through a hidden *Color* source
   named `RTA données`. The tab writes the data into its settings; `live.html` is notified when it changes and reads it.
 - Everything runs **on the streamer's PC**: no server, no account, no data goes through this project.
-- Without the WebSocket: the bookmark turns the page into the card, captured with an OBS window capture (Firefox
-  only — Chrome stops drawing a covered window and the card freezes), a *Crop/Pad* filter (the magenta background
-  is a guide) and a PNG mask for the rounded corners.
 
 The score shown by lucksack is the one from before the last game; next to it, the overlay shows an estimate (“≈”) of
 the score after that game: the most frequent gain (or loss) over the last 5 wins (or losses) played at the current
