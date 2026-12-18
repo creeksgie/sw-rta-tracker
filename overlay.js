@@ -75,7 +75,11 @@
     .sess{width:100%;display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);white-space:nowrap}
     .sess .gain{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--fg)}
     .sess .from{font-variant-numeric:tabular-nums}
-    .sess svg{flex:1;min-width:0;height:32px;overflow:visible}
+    .sess .chart{flex:1;min-width:0;height:32px;position:relative}
+    .sess .chart.rl{margin-left:26px} /* place pour le logo des lignes de rang */
+    .sess svg{display:block;width:100%;height:32px;overflow:visible}
+    .rkl{position:absolute;right:100%;margin-right:3px;transform:translateY(-50%);display:flex;align-items:center;gap:1px;line-height:0}
+    .rkl img{display:block;width:11px;height:11px}.rkl img+img{width:6px;height:6px}
     .season{width:100%;display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
     .season b{color:var(--fg);font-variant-numeric:tabular-nums}
     .mobs{width:100%;display:flex;justify-content:space-between}
@@ -310,7 +314,7 @@
     slides.push(el);
   };
   // Session : points gagnés depuis le début de la session, avec la courbe du score
-  if (CFG.session) addSlide(`<div class="sess" title="${T.sessTip}"><span>${T.session}</span><b class="gain" id="xgain">–</b><span class="from" id="xfrom"></span><svg id="xline" viewBox="0 0 100 32" preserveAspectRatio="none"></svg></div>`);
+  if (CFG.session) addSlide(`<div class="sess" title="${T.sessTip}"><span>${T.session}</span><b class="gain" id="xgain">–</b><span class="from" id="xfrom"></span><div class="chart" id="xchart"><svg id="xline" viewBox="0 0 100 32" preserveAspectRatio="none"></svg></div></div>`);
   if (CFG.season) addSlide(`<div class="season"><span id="sname"></span><b id="srec">–</b><b id="swr">–</b><b id="srank">–</b></div>`);
   if (CFG.mobs) addSlide(`<div class="mobs" id="mobs"></div>`);
   if (CFG.draft) addSlide(`<div class="dwrap"><div class="dhead" id="dhead"></div><div class="draft"><div class="team" id="dmy"></div><span class="vs">VS</span><div class="team" id="dop"></div></div></div>`);
@@ -373,6 +377,22 @@
   // (jamais sous 0). Toutes les médailles du rang : on passe au suivant, à 0. Débutant (1) : nombre inconnu.
   const MEDALS = { 2: 2, 3: 2, 4: 2, 5: 3, 6: 3, 7: 3, 8: 5, 9: 5, 10: 6 };
   const isMed = (b) => b >= 1 && b <= 10;
+  const TIER = ["challenger", "fighter", "conqueror", "punisher", "guardian"];
+  const rankLogo = (b) => {
+    const t = TIER[Math.floor((b - 2) / 3)], R = "https://static.lucksack.gg/images/ranks/";
+    if (!t) return "";
+    return (["conqueror", "punisher", "guardian"].includes(t) ? `<img src="${R}${t}.png" alt="">` : "")
+      + `<img src="${R}${t}_star.png" alt="">`.repeat((b - 2) % 3 + 1);
+  };
+  // Lignes de rang de la session : une par rang atteint en montant, au niveau du PREMIER passage (elle ne bouge plus).
+  // ranks[i] : rang au point i de la courbe, vals[i] : valeur de la courbe à ce point. En SL et aux médailles, les rangs
+  // sont à quelques victoires d'écart (les lignes se chevauchent) : seulement la dernière ligne apparue.
+  const rankLines = (ranks, vals, last) => {
+    const out = new Map();
+    for (let i = 1; i < ranks.length; i++) if (ranks[i] > ranks[i - 1] && !out.has(ranks[i]) && rankLogo(ranks[i])) out.set(ranks[i], vals[i]);
+    const ls = [...out].map(([b, v]) => ({ b, v }));
+    return last ? ls.slice(-1) : ls;
+  };
   const after = (b, m, won) => {
     m = Math.max(0, m + (won ? 1 : -1));
     return MEDALS[b] && m >= MEDALS[b] ? [b + 1, 0] : [b, m];
@@ -445,13 +465,17 @@
   }
 
   // Courbe de la session (points ou médailles), ligne pointillée au niveau de départ
-  function drawLine(pts, d) {
+  function drawLine(pts, d, lines = []) {
+    $("xchart").classList.toggle("rl", pts.length > 1 && lines.length > 0);
+    $("xchart").querySelectorAll(".rkl").forEach((e) => e.remove());
     if (pts.length < 2) return void ($("xline").innerHTML = "");
     const lo = Math.min(...pts), hi = Math.max(...pts), span = hi - lo || 1;
     const y = (v) => (30 - ((v - lo) / span) * 28).toFixed(1), x = (i) => ((i / (pts.length - 1)) * 100).toFixed(1);
     const col = d >= 0 ? "var(--win)" : "var(--loss)";
     $("xline").innerHTML = `<line x1="0" x2="100" y1="${y(pts[0])}" y2="${y(pts[0])}" stroke="#475569" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`
+      + lines.map((l) => `<line x1="0" x2="100" y1="${y(l.v)}" y2="${y(l.v)}" stroke="var(--gold)" stroke-opacity=".8" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`).join("")
       + `<polyline points="${pts.map((v, i) => x(i) + "," + y(v)).join(" ")}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+    for (const l of lines) $("xchart").insertAdjacentHTML("beforeend", `<span class="rkl" style="top:${(y(l.v) / 32) * 100}%">${rankLogo(l.b)}</span>`);
   }
 
   async function update() {
@@ -554,7 +578,9 @@
         $("xfrom").textContent = !games.length ? T.noGame : first.my_rank_bracket !== medNow[0]
           ? `${rkShort(first.my_rank_bracket)} → ${rkShort(medNow[0])}` : "";
         $("xgain").parentElement.title = T.medTip;
-        drawLine(pts, d);
+        const ranks = games.map((x) => x.my_rank_bracket);
+        if (games.length) ranks.push(medNow[0]);
+        drawLine(pts, d, rankLines(ranks, ranks.map((b, i) => (i && b > ranks[i - 1] ? ladder(b, 0) : pts[i])), true));
       } else if (CFG.session) {
         // Score avant la première partie de la session → score actuel (estimé après la dernière partie si possible).
         // lucksack donne le score d'avant chaque partie : la courbe va d'une partie à l'autre, puis à l'estimation.
@@ -565,7 +591,9 @@
         $("xgain").textContent = games.length ? `${approx}${d > 0 ? "+" : ""}${d}` : "–";
         $("xfrom").textContent = games.length ? `${pts[0]} → ${approx}${pts.at(-1)}` : T.noGame;
         $("xgain").parentElement.title = T.sessTip;
-        drawLine(pts, d);
+        const ranks = games.map((x) => x.my_rank_bracket);
+        if (pts.length > ranks.length) ranks.push(ranks.at(-1));
+        drawLine(pts, d, rankLines(ranks, pts, sl));
       }
       if (CFG.season) {
         $("sname").textContent = `${T.season}${season}${sl ? " " + T.sl : ""}`;
