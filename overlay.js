@@ -114,8 +114,9 @@
     .cut .col.me{background:#1e293b;box-shadow:inset 0 -2px 0 var(--c)}
     .cut .col.me i{color:var(--c);font-weight:700}
     .cut .soon{margin:auto;font-size:11px;color:var(--muted)}
-    .rk{font-size:9px;font-weight:800;letter-spacing:.5px;padding:1px 5px;border-radius:4px;line-height:1.4}
-    .rk.g{background:#3b2f0b;color:var(--gold)}.rk.p{background:#2e1a3d;color:#c084fc}
+    /* Rang en étoiles, comme en jeu et sur lucksack (G2 = deux étoiles Guardian) */
+    .stars{display:flex;justify-content:center;gap:1px;height:14px}
+    .stars img{width:15px;height:14px;display:block}
     .med{display:inline-flex;gap:2px;vertical-align:-3px}
     .top .med img{width:18px;height:18px;border-radius:0;background:none;display:block}
     .safe{--c:var(--win)}.tight{--c:#fb923c}.risk{--c:var(--loss)}
@@ -435,11 +436,11 @@
     const me = med ? -1 : Math.max(0, cut.ranks.findLastIndex((r) => score >= r.now));
     el.innerHTML = `<div class="lead"><span>${T.cutoff}</span><small>${T.cutEnd}<br>${T.cutVs}${cut.prev}</small></div>`
       + cut.ranks.map((r, i) => {
-        const cls = "rk " + (r.name[0] === "G" ? "g" : "p");
-        if (i !== me) return `<div class="col"><span class="${cls}">${r.name}</span><b>${r.now}</b><i>≈${r.end}</i></div>`;
+        const label = `<img src="https://static.lucksack.gg/images/ranks/${r.name[0] === "G" ? "guardian" : "punisher"}_star.png" alt="">`.repeat(Number(r.name[1]));
+        if (i !== me) return `<div class="col"><span class="stars" title="${r.name}">${label}</span><b>${r.now}</b><i>≈${r.end}</i></div>`;
         const done = cut.end && Date.parse(lastGame) >= Date.parse(cut.end) - DECAY;
         const gap = score - r.end, zone = gap >= (done ? 4 : 14) ? "safe" : gap >= 0 ? "tight" : "risk";
-        return `<div class="col me ${zone}"><span class="${cls}">${r.name}</span><b>${r.now}</b><i>≈${r.end} ${gap > 0 ? "+" : gap < 0 ? "−" : ""}${Math.abs(gap)}</i></div>`;
+        return `<div class="col me ${zone}"><span class="stars" title="${r.name}">${label}</span><b>${r.now}</b><i>≈${r.end} ${gap > 0 ? "+" : gap < 0 ? "−" : ""}${Math.abs(gap)}</i></div>`;
       }).join("");
   }
 
