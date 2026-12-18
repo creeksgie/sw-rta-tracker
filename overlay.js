@@ -24,8 +24,8 @@
   const FLAT = !CLEAR && !/^#[0-9a-f]{6}$/i.test(CFG.bg);
   const BG = CLEAR ? "transparent" : !FLAT ? CFG.bg : CFG.bg === "card" ? "#0f172a" : "#ff00ff";
   const T = {
-    fr: { session: "Session", noGame: "Pas encore de partie", sessTip: "Points gagnés depuis le début de la session (parties des 6 dernières heures)", season: "S", W: "V", L: "D", win: "VICTOIRE", loss: "DÉFAITE", vs: "vs", today: "Session : parties des 6 dernières heures", est: "Score estimé après la dernière partie", open: "Ouvre une page lucksack.gg/player/…", obsOk: "envoyé à {app}", obsKo: "OBS non connecté (OBS ouvert ? WebSocket activé ? mot de passe ?)", slKo: "Streamlabs non connecté (Streamlabs ouvert ? connexions tierces activées ? jeton ?)", apiKo: "erreur lucksack", src: "données lucksack.gg", cutoff: "Cutoff", cutEnd: "fin ≈", cutVs: "vs S", cutSoon: "Cutoffs : 14 derniers jours de la saison", cutTip: "Cutoff actuel, puis estimation de fin d'après la saison précédente (pas une prédiction)" },
-    en: { session: "Session", noGame: "No game yet", sessTip: "Points won since the session started (games from the last 6 hours)", season: "S", W: "W", L: "L", win: "VICTORY", loss: "DEFEAT", vs: "vs", today: "Session: games from the last 6 hours", est: "Estimated score after the last game", open: "Open a lucksack.gg/player/… page", obsOk: "sent to {app}", obsKo: "OBS not connected (OBS open? WebSocket enabled? password?)", slKo: "Streamlabs not connected (Streamlabs open? third-party connections enabled? token?)", apiKo: "lucksack error", src: "data by lucksack.gg", cutoff: "Cutoff", cutEnd: "end ≈", cutVs: "vs S", cutSoon: "Cutoffs: last 14 days of the season", cutTip: "Current cutoff, then end-of-season estimate based on the previous season (not a prediction)" },
+    fr: { session: "Session", noGame: "Pas encore de partie", sessTip: "Points gagnés depuis le début de la session (parties des 6 dernières heures)", season: "S", W: "V", L: "D", win: "VICTOIRE", loss: "DÉFAITE", vs: "vs", today: "Session : parties des 6 dernières heures", est: "Score estimé après la dernière partie", open: "Ouvre une page lucksack.gg/player/…", obsOk: "envoyé à {app}", obsKo: "OBS non connecté (OBS ouvert ? WebSocket activé ? mot de passe ?)", slKo: "Streamlabs non connecté (Streamlabs ouvert ? connexions tierces activées ? jeton ?)", apiKo: "erreur lucksack", src: "données lucksack.gg", cutoff: "Cutoff", cutEnd: "fin ≈", cutVs: "vs S", cutSoon: "Cutoffs : 14 derniers jours de la saison", cutTip: "Cutoff actuel, puis estimation de fin d'après la saison précédente (pas une prédiction)", sl: "SL", med: "méd.", medTip: "Médailles gagnées depuis le début de la session (parties des 6 dernières heures)", tiers: ["Débutant", "Challenger", "Combattant", "Conquérant"], waitTab: "en attente des données de l'onglet lucksack", noBox: "source « {box} » pas encore créée par l'onglet lucksack", noSeason: "aucune saison active" },
+    en: { session: "Session", noGame: "No game yet", sessTip: "Points won since the session started (games from the last 6 hours)", season: "S", W: "W", L: "L", win: "VICTORY", loss: "DEFEAT", vs: "vs", today: "Session: games from the last 6 hours", est: "Estimated score after the last game", open: "Open a lucksack.gg/player/… page", obsOk: "sent to {app}", obsKo: "OBS not connected (OBS open? WebSocket enabled? password?)", slKo: "Streamlabs not connected (Streamlabs open? third-party connections enabled? token?)", apiKo: "lucksack error", src: "data by lucksack.gg", cutoff: "Cutoff", cutEnd: "end ≈", cutVs: "vs S", cutSoon: "Cutoffs: last 14 days of the season", cutTip: "Current cutoff, then end-of-season estimate based on the previous season (not a prediction)", sl: "SL", med: "med.", medTip: "Medals won since the session started (games from the last 6 hours)", tiers: ["Beginner", "Challenger", "Fighter", "Conqueror"], waitTab: "waiting for data from the lucksack tab", noBox: "source “{box}” not created yet by the lucksack tab", noSeason: "no active season" },
   }[CFG.lang === "en" ? "en" : "fr"];
   const id = CFG.demo ? "demo" : CFG.relay ? "relay" : (location.pathname.match(/\/player\/(\d+)/) || [])[1];
   const API = "https://api.lucksack.gg";
@@ -116,6 +116,8 @@
     .cut .soon{margin:auto;font-size:11px;color:var(--muted)}
     .rk{font-size:9px;font-weight:800;letter-spacing:.5px;padding:1px 5px;border-radius:4px;line-height:1.4}
     .rk.g{background:#3b2f0b;color:var(--gold)}.rk.p{background:#2e1a3d;color:#c084fc}
+    .med{display:inline-flex;gap:2px;vertical-align:-3px}
+    .top .med img{width:18px;height:18px;border-radius:0;background:none;display:block}
     .safe{--c:var(--win)}.tight{--c:#fb923c}.risk{--c:var(--loss)}
     /* Disposition aérée : mêmes éléments, en plus grand */
     .nohead .score{margin-left:0}.nohead .today{margin-left:auto}
@@ -244,7 +246,7 @@
           await call("TcpServerService", "auth", CFG.obsPass || "");
           let s = (await call("SourcesService", "getSourcesByName", BOX))[0];
           if (!s && !CFG.relay) s = await call("SourcesService", "createSource", BOX, "color_source", {});
-          if (!s) throw new Error("Streamlabs : source « " + BOX + " » pas encore créée par l'onglet lucksack");
+          if (!s) throw new Error("Streamlabs: " + T.noBox.replace("{box}", BOX));
           box = s.resourceId; boxId = s.sourceId;
           obs.ready = true;
           showStatus();
@@ -320,11 +322,11 @@
   const D = CFG.demo;
   if (D) D.matches.forEach((x, i) => { if (i < 30) x.battle_time = new Date(Date.now() - i * 600e3).toISOString(); });
   // Relais : mêmes réponses, tirées des dernières données reçues d'OBS (catalogue réduit aux monstres utiles).
-  const R = () => snap ? { season: snap.season, summary: snap.sum, matches: snap.matches, picks: snap.picks, catalog: snap.cat, cut: snap.cut }
-    : (() => { throw new Error("OBS : en attente des données de l'onglet lucksack"); })();
+  const R = () => snap ? { season: snap.season, sl: snap.sl, summary: snap.sum, matches: snap.matches, picks: snap.picks, catalog: snap.cat, cut: snap.cut }
+    : (() => { throw new Error("OBS: " + T.waitTab); })();
   const get = D || CFG.relay
     ? async (url) => { const S = D || R();
-      return url.includes("/seasons") ? [{ is_active: true, season_number: S.season }]
+      return url.includes("/seasons") ? [S.sl ? { is_active: true, season_type: "special", season_number: null, parent_season: S.season } : { is_active: true, season_number: S.season }]
         : url.includes("/summary") ? S.summary : url.includes("/matches") ? { matches: S.matches }
         : url.includes("/picks") ? S.picks : S.catalog; }
     : async (url) => {
@@ -334,7 +336,7 @@
       if (!r.ok) throw new Error(url.split("?")[0] + " → " + r.status);
       return r.json();
     };
-  let season = null, seasons = null, catalog = null, shownGames = null, cache = null, seenTotal = null;
+  let season = null, sl = false, seasonEnd = 0, seasons = null, catalog = null, shownGames = null, cache = null, seenTotal = null;
   const SESSION = 6 * 3600e3; // durée de la fenêtre glissante d'une session
   const img = (mid) => (catalog?.[mid] ? IMG + catalog[mid].image : "");
 
@@ -366,6 +368,21 @@
   // Estimation de fin = cutoff actuel + ce que le cutoff a pris la saison précédente entre le même nombre de jours
   // avant la fin et la fin. Comme la vue « Compare » de lucksack, la fin de la saison précédente est son dernier relevé.
   const RANKS = { 12: "P2", 13: "P3", 14: "G1", 15: "G2", 16: "G3" };
+  // Sous P1 (rangs 1 à 10 de lucksack), pas de points : une victoire = une médaille, une défaite en retire une
+  // (jamais sous 0). Toutes les médailles du rang : on passe au suivant, à 0. Débutant (1) : nombre inconnu.
+  const MEDALS = { 2: 2, 3: 2, 4: 2, 5: 3, 6: 3, 7: 3, 8: 5, 9: 5, 10: 6 };
+  const isMed = (b) => b >= 1 && b <= 10;
+  const after = (b, m, won) => {
+    m = Math.max(0, m + (won ? 1 : -1));
+    return MEDALS[b] && m >= MEDALS[b] ? [b + 1, 0] : [b, m];
+  };
+  // Position sur une échelle continue (médailles des rangs d'en dessous + médailles actuelles) : pour la courbe
+  const ladder = (b, m) => { let v = m; for (let k = 2; k < b; k++) v += MEDALS[k] || 0; return v; };
+  const rkName = (b) => b >= 11 ? "P1" : b === 1 ? T.tiers[0] : `${T.tiers[Math.ceil((b - 1) / 3)]} ${(b - 2) % 3 + 1}`;
+  const rkShort = (b) => b >= 11 ? "P1" : b === 1 ? T.tiers[0].slice(0, 3) : `${T.tiers[Math.ceil((b - 1) / 3)].slice(0, 4)}. ${(b - 2) % 3 + 1}`;
+  // Images de médaille de lucksack (pleine / vide), comme sur leur site
+  const medals = (b, m) => b >= 11 ? "" : `<span class="med">${Array.from({ length: MEDALS[b] || m }, (_, i) =>
+    `<img src="https://static.lucksack.gg/images/ranks/medal_${i < m ? "full" : "empty"}.png" alt="">`).join("")}</span>`;
   const DAY = 864e5;
   let cut = null, cutAt = 0, prevHist = null;
   async function loadCutoff() {
@@ -410,11 +427,12 @@
   //   ne le fait pas passer dessous), orange de 0 à +13, rouge en dessous.
   // - dernière partie dans les 6 derniers jours : il peut s'arrêter là. Vert dès +4 (marge pour l'estimation).
   const DECAY = 6 * DAY;
-  function showCutoff(score, lastGame) {
+  function showCutoff(score, lastGame, med) {
     const el = $("cut"), slide = el.parentElement;
     slide.dataset.off = cut ? "" : "1";
     if (!cut) { el.innerHTML = `<span class="soon">${T.cutSoon}</span>`; return; }
-    const me = cut.ranks.findLastIndex((r) => score >= r.now);
+    // Sous tous les cutoffs (P1 : pas de cutoff, il suffit d'avoir joué) : le premier rang, P2, devient l'objectif.
+    const me = med ? -1 : Math.max(0, cut.ranks.findLastIndex((r) => score >= r.now));
     el.innerHTML = `<div class="lead"><span>${T.cutoff}</span><small>${T.cutEnd}<br>${T.cutVs}${cut.prev}</small></div>`
       + cut.ranks.map((r, i) => {
         const cls = "rk " + (r.name[0] === "G" ? "g" : "p");
@@ -425,22 +443,38 @@
       }).join("");
   }
 
+  // Courbe de la session (points ou médailles), ligne pointillée au niveau de départ
+  function drawLine(pts, d) {
+    if (pts.length < 2) return void ($("xline").innerHTML = "");
+    const lo = Math.min(...pts), hi = Math.max(...pts), span = hi - lo || 1;
+    const y = (v) => (30 - ((v - lo) / span) * 28).toFixed(1), x = (i) => ((i / (pts.length - 1)) * 100).toFixed(1);
+    const col = d >= 0 ? "var(--win)" : "var(--loss)";
+    $("xline").innerHTML = `<line x1="0" x2="100" y1="${y(pts[0])}" y2="${y(pts[0])}" stroke="#475569" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`
+      + `<polyline points="${pts.map((v, i) => x(i) + "," + y(v)).join(" ")}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+  }
+
   async function update() {
     try {
       if (CFG.relay) season = catalog = null; // relais : tout vient des dernières données reçues
-      if (!season) {
+      // Saison relue quand la précédente est finie (onglet laissé ouvert au changement de saison / début de SL)
+      if (!season || (seasonEnd && Date.now() > seasonEnd)) {
         seasons = await get("/seasons");
-        season = seasons.find((s) => s.is_active && s.season_number)?.season_number;
+        const act = seasons.find((s) => s.is_active && (s.season_number || s.parent_season));
+        sl = act?.season_type === "special";
+        season = sl ? act.parent_season : act?.season_number;
+        seasonEnd = Date.parse(act?.end_at) || 0;
+        if (!season) throw new Error("lucksack: " + T.noSeason);
       }
+      const SQ = `season=${season}${sl ? "&special_league=1" : ""}`;
       if (CFG.cutoff) await loadCutoff();
       // Économie de requêtes (promis à lucksack) : le résumé à chaque tour, les parties et les picks
       // seulement quand le nombre de parties de la saison change.
-      const sum = await get(`/players/${id}/summary?season=${season}`);
+      const sum = await get(`/players/${id}/summary?${SQ}`);
       const total = sum.summary.total_matches;
       if (!cache || total !== seenTotal) {
         const [m, p] = await Promise.all([
-          get(`/players/${id}/matches?season=${season}&limit=50&offset=0`),
-          CFG.mobs || CFG.obs ? get(`/players/${id}/picks?season=${season}&min_game_played=1`) : [],
+          get(`/players/${id}/matches?${SQ}&limit=50&offset=0`),
+          CFG.mobs || CFG.obs ? get(`/players/${id}/picks?${SQ}&min_game_played=1`) : [],
         ]);
         const newest = m.matches[0]?.battle_time;
         // Le résumé peut compter la partie avant que la liste ne la montre : tant que la liste n'a pas bougé,
@@ -464,13 +498,21 @@
         const ids = new Set(p.map((x) => x.monster_id));
         for (const x of matches) for (const k of [...x.my_monsters, ...x.opponent_monsters, x.my_bans, x.opponent_bans]) ids.add(k);
         const cat = [...ids].filter((k) => catalog?.[k]).map((k) => ({ com2us_id: k, image: catalog[k].image }));
-        snap = { kind: "data", at: Date.now(), season, sum, matches, picks: p, cat, cut };
+        snap = { kind: "data", at: Date.now(), season, sl, sum, matches, picks: p, cat, cut };
         obs.send(snap);
       }
 
       if (CFG.header) { $("pic").src = u.image || ""; $("name").textContent = u.username; }
-      $("score").textContent = s.current_score;
-      const e = CFG.estimate && estimate(matches);
+      // Joueur aux médailles (sous P1, score à 0) : rang + médailles au lieu du score. Comme le score, le résumé
+      // lucksack donne l'état d'avant la dernière partie : on y applique la dernière partie.
+      const med = !sl && isMed(s.current_rank_bracket);
+      const medNow = !med ? null : last && last.my_rank_bracket === s.current_rank_bracket
+        ? after(last.my_rank_bracket, last.my_medals, last.won) : [s.current_rank_bracket, s.current_medals];
+      // Seulement les emplacements de médailles, comme lucksack. Juste après la montée en P1 (avant que lucksack
+      // suive) : 1000, le score de départ de P1.
+      if (med) $("score").innerHTML = medNow[0] >= 11 ? "1000" : medals(...medNow);
+      else $("score").textContent = s.current_score;
+      const e = !med && CFG.estimate && estimate(matches);
       $("est").innerHTML = e ? `≈<span class="${e.delta >= 0 ? "up" : "down"}">${e.score}</span>` : "";
       $("est").title = T.est;
 
@@ -501,7 +543,18 @@
       }
       shownGames = games.length;
 
-      if (CFG.session) {
+      if (CFG.session && med) {
+        // Médailles : même courbe, sur l'échelle continue des médailles (une montée de rang ne fait pas de saut)
+        const pts = games.map((x) => ladder(x.my_rank_bracket, x.my_medals));
+        if (games.length) pts.push(ladder(...medNow));
+        const first = games[0], d = pts.length ? pts.at(-1) - pts[0] : 0;
+        $("xgain").className = "gain " + (d > 0 ? "up" : d < 0 ? "down" : "");
+        $("xgain").textContent = games.length ? `${d > 0 ? "+" : ""}${d} ${T.med}` : "–";
+        $("xfrom").textContent = !games.length ? T.noGame : first.my_rank_bracket !== medNow[0]
+          ? `${rkShort(first.my_rank_bracket)} → ${rkShort(medNow[0])}` : "";
+        $("xgain").parentElement.title = T.medTip;
+        drawLine(pts, d);
+      } else if (CFG.session) {
         // Score avant la première partie de la session → score actuel (estimé après la dernière partie si possible).
         // lucksack donne le score d'avant chaque partie : la courbe va d'une partie à l'autre, puis à l'estimation.
         const est = estimate(matches), pts = games.map((x) => x.my_score);
@@ -510,19 +563,14 @@
         $("xgain").className = "gain " + (d > 0 ? "up" : d < 0 ? "down" : "");
         $("xgain").textContent = games.length ? `${approx}${d > 0 ? "+" : ""}${d}` : "–";
         $("xfrom").textContent = games.length ? `${pts[0]} → ${approx}${pts.at(-1)}` : T.noGame;
-        if (pts.length > 1) {
-          const lo = Math.min(...pts), hi = Math.max(...pts), span = hi - lo || 1;
-          const y = (v) => (30 - ((v - lo) / span) * 28).toFixed(1), x = (i) => ((i / (pts.length - 1)) * 100).toFixed(1);
-          const col = d >= 0 ? "var(--win)" : "var(--loss)";
-          $("xline").innerHTML = `<line x1="0" x2="100" y1="${y(pts[0])}" y2="${y(pts[0])}" stroke="#475569" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`
-            + `<polyline points="${pts.map((v, i) => x(i) + "," + y(v)).join(" ")}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
-        } else $("xline").innerHTML = "";
+        $("xgain").parentElement.title = T.sessTip;
+        drawLine(pts, d);
       }
       if (CFG.season) {
-        $("sname").textContent = `${T.season}${season}`;
+        $("sname").textContent = `${T.season}${season}${sl ? " " + T.sl : ""}`;
         $("srec").innerHTML = `<span class="w">${s.total_wins}${T.W}</span> – <span class="l">${s.total_matches - s.total_wins}${T.L}</span>`;
         $("swr").textContent = s.overall_win_rate.toFixed(1) + " %";
-        $("srank").textContent = "#" + s.current_rank.toLocaleString(CFG.lang === "en" ? "en-US" : "fr-FR");
+        $("srank").textContent = med ? rkName(medNow[0]) : "#" + s.current_rank.toLocaleString(CFG.lang === "en" ? "en-US" : "fr-FR");
       }
       if (CFG.mobs) {
         // On saute les monstres sans image connue pour toujours en afficher 5
@@ -535,7 +583,7 @@
         $("dmy").innerHTML = team(last.my_monsters, last.my_leader, last.my_bans);
         $("dop").innerHTML = team(last.opponent_monsters, last.opponent_leader, last.opponent_bans);
       }
-      if (CFG.cutoff) showCutoff(e ? e.score : s.current_score, last?.battle_time);
+      if (CFG.cutoff) showCutoff(e ? e.score : s.current_score, last?.battle_time, med);
       $("err").style.display = "none";
       apiErr = null; showStatus();
     } catch (err) {
