@@ -10,15 +10,33 @@
   body { font-family: "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--fg); max-width: 780px; margin: 0 auto; padding: 32px 20px 60px; line-height: 1.6; }
   header { display: flex; justify-content: space-between; align-items: center; }
   h1 { font-size: 26px; margin: 0; }
-  .lang button { background: none; border: 1px solid var(--line); color: var(--muted); padding: 4px 10px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+  .lang button { background: none; border: 1px solid var(--line); color: var(--muted); padding: 4px 10px; border-radius: 6px; cursor: pointer; font-weight: 600; transition: border-color .15s, color .15s; }
+  .lang button:not(.on):hover { border-color: var(--accent); color: var(--fg); }
   .lang button.on { background: var(--accent); color: var(--bg); border-color: var(--accent); }
   .intro { color: var(--muted); }
   section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-top: 18px; }
   h2 { font-size: 17px; margin: 0 0 10px; display: flex; gap: 10px; align-items: center; }
   h2 .n { background: var(--accent); color: var(--bg); width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; flex: none; }
-  input[type=text] { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: inherit; font-size: 15px; }
-  input[type=number] { width: 60px; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: inherit; }
-  label.opt { display: flex; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); }
+  input[type=text], input[type=number], select { font: inherit; font-size: 14px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; transition: border-color .15s, box-shadow .15s; }
+  input[type=text] { width: 100%; padding: 8px 10px; }
+  input[type=number] { width: 64px; }
+  input[type=number]::-webkit-inner-spin-button { opacity: .5; }
+  select { appearance: none; padding-right: 30px; cursor: pointer;
+    background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2394a3b8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 11px center; }
+  select option { background: var(--card); color: var(--fg); }
+  input[type=text]:hover, input[type=number]:hover, select:hover { border-color: #475569; }
+  input[type=text]:focus, input[type=number]:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px #fbbf2426; }
+  input[type=checkbox] { appearance: none; flex: none; width: 20px; height: 20px; margin: 0; border: 1.5px solid #475569; border-radius: 6px; background: var(--bg); cursor: pointer; display: grid; place-items: center; transition: background .15s, border-color .15s; }
+  input[type=checkbox]::after { content: ""; width: 5px; height: 10px; border: solid var(--bg); border-width: 0 2.5px 2.5px 0; transform: translateY(-1px) rotate(45deg) scale(0); transition: transform .15s; }
+  input[type=checkbox]:checked { background: var(--accent); border-color: var(--accent); }
+  input[type=checkbox]:checked::after { transform: translateY(-1px) rotate(45deg) scale(1); }
+  input[type=checkbox]:focus-visible { outline: none; box-shadow: 0 0 0 3px #fbbf2440; }
+  label.opt:hover input[type=checkbox]:not(:checked) { border-color: var(--accent); }
+  button { font: inherit; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px; border-radius: 8px; border: 1px solid var(--accent); background: transparent; color: var(--accent); font-weight: 600; font-size: 14px; cursor: pointer; transition: background .15s, color .15s; }
+  .btn:hover, .btn.ok { background: var(--accent); color: var(--bg); }
+  .btn:focus-visible, .lang button:focus-visible { outline: none; box-shadow: 0 0 0 3px #fbbf2440; }
+  label.opt { display: flex; gap: 12px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
   label.opt:last-child { border-bottom: 0; }
   a.bm { display: inline-block; padding: 12px 18px; background: var(--accent); color: var(--bg); font-weight: 800; border-radius: 10px; text-decoration: none; cursor: grab; margin: 6px 0; }
   ol { padding-left: 20px; margin: 6px 0; } ol li { margin: 6px 0; }
@@ -26,7 +44,14 @@
   kbd { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font-size: 13px; }
   [data-l] { display: none; } body.fr [data-l=fr], body.en [data-l=en] { display: revert; }
   html[data-app=obs] [data-app=slobs], html[data-app=slobs] [data-app=obs] { display: none; }
-  footer { margin-top: 28px; color: var(--muted); font-size: 13px; }
+  footer { margin-top: 40px; padding-top: 22px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+  footer .contact { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; }
+  footer .contact p { margin: 0; font-size: 14px; }
+  footer .contact b { color: var(--fg); }
+  footer .dc { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; color: var(--fg); font-weight: 600; text-decoration: none; transition: border-color .15s, color .15s; }
+  footer .dc:hover { border-color: var(--accent); color: var(--accent); }
+  footer .dc svg { width: 18px; height: 18px; }
+  footer .legal { margin: 18px 0 0; font-size: 12px; opacity: .8; }
   .stage { display: grid; place-items: center; padding: 34px 16px; margin-top: 18px; border-radius: 12px;
     background: radial-gradient(ellipse at 20% 0%, #4c1d95 0%, transparent 55%), radial-gradient(ellipse at 90% 100%, #0e7490 0%, transparent 50%), #0b1020; }
   .pv { width: 680px; height: 192px; border: 0; border-radius: 20px; zoom: .75; box-shadow: 0 10px 40px #000a; max-width: 100%; }
@@ -144,7 +169,7 @@
         <span data-l="en">In your scene: <b>Sources</b> → <b>+</b> → <b>Browser Source</b> → <b>Add Source</b>.</span></li>
     <li><span data-l="fr">Dans <b>URL</b>, colle cette adresse :</span><span data-l="en">In <b>URL</b>, paste this address:</span>
         <pre class="flags"><code id="liveurl"></code></pre>
-        <button type="button" id="copylive"><span data-l="fr">Copier</span><span data-l="en">Copy</span></button></li>
+        <button type="button" class="btn" id="copylive"><span data-l="fr">Copier</span><span data-l="en">Copy</span></button></li>
     <li><span data-l="fr"><b>Largeur</b> et <b>Hauteur</b> :</span><span data-l="en"><b>Width</b> and <b>Height</b>:</span> <b id="livesize"></b>. <span data-l="fr">Puis OK.</span><span data-l="en">Then OK.</span></li>
     <li><span data-l="fr">Place et redimensionne la carte où tu veux. C'est fini ! Si tu changes une option plus tard, recopie aussi cette adresse dans la source.</span>
         <span data-l="en">Move and resize the card wherever you like. Done! If you change an option later, also paste this address into the source again.</span></li>
@@ -156,8 +181,12 @@
 </section>
 
 <footer>
-  <span data-l="fr">Données : <a href="https://lucksack.gg" target="_blank">lucksack.gg</a>. Projet non affilié à lucksack ni à Com2uS.</span>
-  <span data-l="en">Data: <a href="https://lucksack.gg" target="_blank">lucksack.gg</a>. Not affiliated with lucksack or Com2uS.</span>
+  <div class="contact">
+    <p><span data-l="fr">Créé par <b>creeksgie</b>, développeur freelance.<br>Une question, un bug, une idée pour l'overlay, ou un projet à me confier ? Écris-moi sur Discord.</span>
+      <span data-l="en">Made by <b>creeksgie</b>, freelance developer.<br>A question, a bug, an idea for the overlay, or a project in mind? Message me on Discord.</span></p>
+    <a class="dc" href="https://discord.com/users/264115406254374913" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>creeksgie</a>
+  </div>
+  <p class="legal"><span data-l="fr">Données : <a href="https://lucksack.gg" target="_blank">lucksack.gg</a>. Projet non affilié à lucksack ni à Com2uS.</span><span data-l="en">Data: <a href="https://lucksack.gg" target="_blank">lucksack.gg</a>. Not affiliated with lucksack or Com2uS.</span></p>
 </footer>
 
 <script>
@@ -223,7 +252,12 @@ function build() {
   $("livesize").textContent = `${CARD.w * k} × ${((mini ? CARD.hMini : CARD.h) + 4) * k}`;
   preview(cfg);
 }
-$("copylive").onclick = () => navigator.clipboard.writeText($("liveurl").textContent);
+$("copylive").onclick = async (e) => {
+  const b = e.currentTarget, html = b.dataset.html ??= b.innerHTML;
+  await navigator.clipboard.writeText($("liveurl").textContent);
+  b.classList.add("ok"); b.innerHTML = '<span data-l="fr">✓ Copié</span><span data-l="en">✓ Copied</span>';
+  clearTimeout(b.t); b.t = setTimeout(() => { b.classList.remove("ok"); b.innerHTML = html; }, 1500);
+};
 
 // Aperçu : le vrai code du favori, exécuté dans une iframe avec les données de demo.json.
 // On recrée l'iframe à chaque changement d'option (ce qui arrête aussi ses minuteries).
