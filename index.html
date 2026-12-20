@@ -52,13 +52,75 @@
   footer .dc:hover { border-color: var(--accent); color: var(--accent); }
   footer .dc svg { width: 18px; height: 18px; }
   footer .legal { margin: 18px 0 0; font-size: 12px; opacity: .8; }
-  .stage { display: grid; place-items: center; padding: 34px 16px; margin-top: 18px; border-radius: 12px;
+  /* Étape 1 : aperçu collé à gauche, options à droite, pour voir l'overlay réagir à chaque réglage */
+  body { max-width: 1180px; }
+  .s1 { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; margin-top: 14px; }
+  .rail { flex: 0 0 520px; position: sticky; top: 24px; display: flex; flex-direction: column; gap: 14px;
+    background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+  .rail-title { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 4px #22c55e33; }
+  .stage { display: grid; place-items: center; padding: 22px 12px; border-radius: 12px;
     background: radial-gradient(ellipse at 20% 0%, #4c1d95 0%, transparent 55%), radial-gradient(ellipse at 90% 100%, #0e7490 0%, transparent 50%), #0b1020; }
-  .pv { width: 680px; height: 192px; border: 0; border-radius: 20px; zoom: .75; box-shadow: 0 10px 40px #000a; max-width: 100%; }
-  .stage p { margin: 14px 0 0; text-align: center; }
+  .ovbox { position: relative; line-height: 0; }
+  .pv { width: 680px; height: 192px; border: 0; border-radius: 20px; zoom: .66; box-shadow: 0 10px 40px #000a; display: block; }
+  /* Surlignage de la zone concernée : un calque de la page posé sur l'aperçu, l'overlay n'est pas modifié */
+  .hl { position: absolute; pointer-events: none; border-radius: 6px; outline: 2px solid var(--accent); outline-offset: 4px; opacity: 0; transition: opacity .15s; }
+  .hl.on { opacity: 1; }
+  .lbl { font-size: 12px; font-weight: 700; letter-spacing: .08em; color: var(--muted); margin-bottom: 6px; }
+  .seg-row { display: flex; gap: 6px; }
+  .seg { flex: 1; min-width: 0; padding: 8px 4px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--fg); font-weight: 600; font-size: 13px; cursor: pointer; transition: border-color .15s, background .15s, color .15s; }
+  .seg:not(:disabled):not([aria-pressed=true]):hover { border-color: var(--accent); }
+  .seg[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  .seg:disabled { opacity: .35; cursor: not-allowed; }
+  .seg:focus-visible { outline: none; box-shadow: 0 0 0 3px #fbbf2440; }
+  .auto { display: flex; align-items: center; gap: 10px; font-size: 14px; cursor: pointer; }
+  .options { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; }
+  .group-title { padding: 12px 12px 4px; font-size: 12px; font-weight: 700; letter-spacing: .08em; color: var(--accent); }
+  .group-title:first-child { padding-top: 0; }
+  .options label.opt { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; padding: 10px 12px; border: 0; border-radius: 10px; transition: background .15s; }
+  .options label.opt:hover, .options label.opt:focus-within { background: #ffffff0a; }
+  .options label.opt input { width: 22px; height: 22px; margin-top: 1px; }
+  .opt-title { font-weight: 600; }
+  .opt-desc:not([data-l]), body.fr .opt-desc[data-l=fr], body.en .opt-desc[data-l=en] { display: block; }
+  .opt-desc { font-size: 14px; line-height: 1.5; color: var(--muted); }
+  .tag { font-size: 12px; font-weight: 600; color: var(--accent); background: #fbbf2414; border: 1px solid #fbbf2455; border-radius: 999px; padding: 1px 9px; margin-left: 6px; white-space: nowrap; }
+  .sep { margin: 8px 12px 0; height: 1px; background: var(--line); }
+  .inline { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 12px; }
+  .inline.ind { padding-left: 48px; }
+  /* Étapes 2 à 4 : instructions à gauche, champs ou schéma à droite */
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
+  .side { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  .fields { display: grid; gap: 6px; } .fields label { font-size: 14px; font-weight: 600; } .fields label + input { margin-bottom: 8px; }
+  .fields input[type=number] { width: 110px; }
+  .inline.flush { padding: 4px 0 6px; }
+  .diag { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+  .diag .lbl { margin: 0; align-self: stretch; }
+  .diag a.bm { margin: 0; }
+  .arrow { width: 24px; height: 56px; color: var(--accent); margin: -4px 0; }
+  .bmbar { display: flex; gap: 8px; align-items: center; width: 100%; padding: 8px; border: 1.5px dashed #475569; border-radius: 8px; }
+  .bmbar span { flex: 1; height: 12px; border-radius: 4px; background: var(--line); }
+  .bmbar .slot { flex: 0 0 auto; height: auto; padding: 2px 10px; border: 1.5px dashed var(--accent); background: transparent; color: var(--accent); font-size: 12px; font-weight: 700; }
+  .cap { font-size: 12px; color: var(--muted); margin-top: -4px; }
+  /* Reprise du badge de overlay.js (showStatus) */
+  .rta-badge { align-self: stretch; text-align: left; background: #0f172a; color: #f1f5f9; border: 1px solid #22c55e; border-radius: 16px; padding: 6px 12px; font: 600 13px 'Segoe UI', system-ui, sans-serif; line-height: 1.45; box-shadow: 0 4px 16px #0008; }
+  .rta-badge.ko { border-color: #ef4444; }
+  kbd { display: inline-block; min-width: 24px; text-align: center; border-bottom-width: 2px; font-family: inherit; font-weight: 600; line-height: 1.5; }
+  /* Étape 5 */
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 2px; }
+  .chip { font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); white-space: nowrap; }
+  .chip.on { border-color: #22c55e66; } .chip.on i { color: #22c55e; }
+  .chip.off { color: var(--muted); border-color: #ef444466; } .chip.off i { color: #f87171; }
+  .chip i { font-style: normal; margin-right: 4px; }
+  pre.flags { font-family: Consolas, "Cascadia Mono", monospace; }
+  .copyrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+  .copyrow .muted { font-size: 13px; }
+  .box { display: inline-block; min-width: 64px; padding: 1px 10px; margin: 0 8px 0 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+  .rail { min-width: 0; } .stage { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  @media (max-width: 520px) { body { padding: 20px 10px 40px; } section { padding: 14px 12px; } .rail { padding: 10px; } .stage { padding: 14px 4px; } .side { padding: 14px; } }
+  @media (max-width: 900px) { .rail { position: static; flex: 1 1 100%; } .cols { grid-template-columns: 1fr; } }
   /* index.html#shot : seulement l'aperçu, pour générer la capture du README */
   body.shot { margin: 0; padding: 0; max-width: none; } body.shot > :not(.stage, script) { display: none !important; }
-  body.shot .stage { margin: 0; border-radius: 0; padding: 40px 30px; } body.shot .stage p { display: none; }
+  body.shot .stage { margin: 0; border-radius: 0; padding: 40px 30px; } body.shot .pv { zoom: .75; } body.shot .hl { display: none; }
   pre.flags { white-space: pre-wrap; word-break: break-all; background: #0b1020; border: 1px solid #2a3447; border-radius: 8px; padding: 8px 10px; margin: 8px 0 6px; font-size: 12px; }
 </style>
 </head>
@@ -68,99 +130,148 @@
   <div class="lang"><button data-set="fr">FR</button> <button data-set="en">EN</button></div>
 </header>
 
-<div class="stage">
-  <iframe id="pv" class="pv" title="Aperçu / Preview"></iframe>
-  <p class="muted">
-    <span data-l="fr">Aperçu en direct, avec de vraies données lucksack. Il suit les options choisies plus bas.</span>
-    <span data-l="en">Live preview with real lucksack data. It follows the options you pick below.</span>
-  </p>
-</div>
+<main>
 
-<section>
+<section id="s1">
   <h2><span class="n">1</span><span data-l="fr">Ce que tu veux afficher</span><span data-l="en">What to show</span></h2>
-  <label class="opt"><input type="checkbox" id="header" checked>
-    <span data-l="fr">Avatar et pseudo</span><span data-l="en">Avatar and name</span></label>
-  <label class="opt"><input type="checkbox" id="estimate" checked>
-    <span data-l="fr">Score estimé après la dernière partie (lucksack donne le score d'avant la partie)</span>
-    <span data-l="en">Estimated score after the last game (lucksack gives the score from before the game)</span></label>
-  <label class="opt"><input type="checkbox" id="session" checked>
-    <span data-l="fr">Panneau : points gagnés ou perdus sur la session avec la courbe du score. Une session, ce sont les parties des 6 dernières heures : elle n'est pas coupée à minuit (pareil pour le bilan et la barre des parties)</span>
-    <span data-l="en">Panel: points won or lost this session with the score curve. A session is the games from the last 6 hours: it isn't cut at midnight (same for the record and the games bar)</span></label>
-  <label class="opt"><input type="checkbox" id="season" checked>
-    <span data-l="fr">Panneau : bilan de la saison, winrate, rang</span><span data-l="en">Panel: season record, win rate, rank</span></label>
-  <label class="opt"><input type="checkbox" id="mobs" checked>
-    <span data-l="fr">Panneau : 5 monstres les plus joués</span><span data-l="en">Panel: 5 most played monsters</span></label>
-  <label class="opt"><input type="checkbox" id="draft" checked>
-    <span data-l="fr">Panneau : dernière draft (picks, leader, ban, first pick)</span><span data-l="en">Panel: last draft (picks, leader, ban, first pick)</span></label>
-  <label class="opt"><input type="checkbox" id="cutoff">
-    <span data-l="fr">Panneau : cutoffs des rangs P2 à G3 et estimation de fin de saison d'après la saison précédente, avec la marge du joueur en couleur, à titre d'estimation, pas de prédiction (ne s'active qu'en fin de saison : les 14 derniers jours)</span>
-    <span data-l="en">Panel: P2 to G3 rank cutoffs and an end-of-season estimate based on the previous season, with the player's margin in color, as an estimate, not a prediction (only turns on at the end of the season: the last 14 days)</span></label>
-  <label class="opt">
-    <span data-l="fr">Les panneaux alternent toutes les</span><span data-l="en">Panels rotate every</span>
-    <input type="number" id="rotateSec" value="15" min="5" max="120"> s</label>
-  <label class="opt">
-    <span data-l="fr">Langue de la carte</span><span data-l="en">Card language</span>
-    <select id="lang"><option value="fr">Français</option><option value="en">English</option></select></label>
-  <label class="opt">
-    <span data-l="fr">Taille de rendu (plus grand = plus net une fois réduit dans OBS)</span>
-    <span data-l="en">Render size (bigger = sharper once scaled down in OBS)</span>
-    <select id="scale"><option value="1">x1</option><option value="2" selected>x2</option><option value="3">x3</option></select></label>
+  <div class="s1">
+    <aside class="rail">
+      <div class="rail-title"><span class="dot" aria-hidden="true"></span><span data-l="fr">Aperçu en direct</span><span data-l="en">Live preview</span></div>
+      <div class="stage">
+        <div class="ovbox" id="ovbox">
+          <iframe id="pv" class="pv" title="Aperçu / Preview"></iframe>
+          <div class="hl" id="hl"></div>
+        </div>
+      </div>
+      <div>
+        <div class="lbl"><span data-l="fr">PANNEAU AFFICHÉ</span><span data-l="en">PANEL SHOWN</span></div>
+        <div class="seg-row" id="tabs">
+          <button type="button" class="seg" data-panel="session" aria-pressed="false">Session</button>
+          <button type="button" class="seg" data-panel="season" aria-pressed="false"><span data-l="fr">Saison</span><span data-l="en">Season</span></button>
+          <button type="button" class="seg" data-panel="mobs" aria-pressed="false"><span data-l="fr">Monstres</span><span data-l="en">Monsters</span></button>
+          <button type="button" class="seg" data-panel="draft" aria-pressed="false">Draft</button>
+          <button type="button" class="seg" data-panel="cutoff" aria-pressed="false">Cutoffs</button>
+        </div>
+      </div>
+      <label class="auto"><input type="checkbox" id="auto">
+        <span><span data-l="fr">Alterner tout seul, toutes les</span><span data-l="en">Rotate by itself, every</span> <span id="autoN">15</span> s</span></label>
+    </aside>
+
+    <div class="options">
+      <div class="group-title"><span data-l="fr">EN-TÊTE</span><span data-l="en">HEADER</span></div>
+      <label class="opt" data-zone="identity"><input type="checkbox" id="header" checked>
+        <span><span class="opt-title" data-l="fr">Avatar et pseudo</span><span class="opt-title" data-l="en">Avatar and name</span></span></label>
+      <label class="opt" data-zone="estimate"><input type="checkbox" id="estimate" checked>
+        <span><span class="opt-title" data-l="fr">Score estimé après la dernière partie</span><span class="opt-title" data-l="en">Estimated score after the last game</span>
+        <span class="opt-desc" data-l="fr">lucksack donne le score d'avant la partie.</span><span class="opt-desc" data-l="en">lucksack gives the score from before the game.</span></span></label>
+
+      <div class="sep"></div>
+      <div class="group-title"><span data-l="fr">PANNEAUX</span><span data-l="en">PANELS</span></div>
+      <label class="opt" data-zone="session" data-panel="session"><input type="checkbox" id="session" checked>
+        <span><span class="opt-title">Session</span>
+        <span class="opt-desc" data-l="fr">Points gagnés ou perdus, avec la courbe du score. Une session, ce sont les parties des 6 dernières heures : elle n'est pas coupée à minuit (pareil pour le bilan et la barre des parties).</span>
+        <span class="opt-desc" data-l="en">Points won or lost, with the score curve. A session is the games from the last 6 hours: it isn't cut at midnight (same for the record and the games bar).</span></span></label>
+      <label class="opt" data-zone="season" data-panel="season"><input type="checkbox" id="season" checked>
+        <span><span class="opt-title" data-l="fr">Bilan de la saison</span><span class="opt-title" data-l="en">Season record</span>
+        <span class="opt-desc" data-l="fr">Victoires et défaites, winrate, rang.</span><span class="opt-desc" data-l="en">Wins and losses, win rate, rank.</span></span></label>
+      <label class="opt" data-zone="mobs" data-panel="mobs"><input type="checkbox" id="mobs" checked>
+        <span><span class="opt-title" data-l="fr">Les 5 monstres les plus joués</span><span class="opt-title" data-l="en">The 5 most played monsters</span></span></label>
+      <label class="opt" data-zone="draft" data-panel="draft"><input type="checkbox" id="draft" checked>
+        <span><span class="opt-title" data-l="fr">Dernière draft</span><span class="opt-title" data-l="en">Last draft</span>
+        <span class="opt-desc">Picks, leader, ban, first pick.</span></span></label>
+      <label class="opt" data-zone="cutoff" data-panel="cutoff"><input type="checkbox" id="cutoff">
+        <span><span class="opt-title" data-l="fr">Cutoffs des rangs</span><span class="opt-title" data-l="en">Rank cutoffs</span><span class="tag" data-l="fr">14 derniers jours seulement</span><span class="tag" data-l="en">last 14 days only</span>
+        <span class="opt-desc" data-l="fr">Cutoffs P2 à G3 et estimation de fin de saison d'après la saison précédente, avec la marge du joueur en couleur. Une estimation, pas une prédiction.</span>
+        <span class="opt-desc" data-l="en">P2 to G3 cutoffs and an end-of-season estimate based on the previous season, with the player's margin in color. An estimate, not a prediction.</span></span></label>
+      <div class="inline ind"><label for="rotateSec"><span data-l="fr">Les panneaux alternent toutes les</span><span data-l="en">Panels rotate every</span></label>
+        <input type="number" id="rotateSec" value="15" min="5" max="120"> s</div>
+
+      <div class="sep"></div>
+      <div class="group-title"><span data-l="fr">RENDU</span><span data-l="en">RENDERING</span></div>
+      <div class="inline"><label for="lang"><span data-l="fr">Langue de la carte</span><span data-l="en">Card language</span></label>
+        <select id="lang"><option value="fr">Français</option><option value="en">English</option></select></div>
+      <div class="inline"><label for="scale"><span data-l="fr">Taille de rendu</span><span data-l="en">Render size</span></label>
+        <select id="scale"><option value="1">x1</option><option value="2" selected>x2</option><option value="3">x3</option></select>
+        <span class="opt-desc" data-l="fr">Plus grand = plus net une fois réduit dans OBS.</span><span class="opt-desc" data-l="en">Bigger = sharper once scaled down in OBS.</span></div>
+    </div>
+  </div>
 </section>
 
-<section>
+<section id="s2">
   <h2><span class="n">2</span><span data-l="fr">Relie l'overlay à ton logiciel de stream (une seule fois)</span><span data-l="en">Connect the overlay to your streaming software (once)</span></h2>
-  <p class="muted">
-    <span data-l="fr">L'onglet lucksack envoie les données à ton logiciel de stream, qui dessine lui-même la carte. Tout reste sur ton PC : rien ne passe par internet, à part la lecture de lucksack.</span>
-    <span data-l="en">The lucksack tab sends the data to your streaming software, which draws the card itself. Everything stays on your PC: nothing goes over the internet, apart from reading lucksack.</span>
-  </p>
-  <label class="opt"><span data-l="fr">Logiciel de stream</span><span data-l="en">Streaming software</span>
-    <select id="app"><option value="obs">OBS Studio</option><option value="slobs">Streamlabs Desktop</option></select></label>
-  <ol data-app="obs">
-    <li><span data-l="fr">Dans OBS : <b>Outils</b> → <b>Paramètres du serveur WebSocket</b> → coche <b>Activer le serveur WebSocket</b> → <b>Appliquer</b>.</span>
-        <span data-l="en">In OBS: <b>Tools</b> → <b>WebSocket Server Settings</b> → tick <b>Enable WebSocket server</b> → <b>Apply</b>.</span></li>
-    <li><span data-l="fr">Clique sur <b>Afficher les infos de connexion</b>, copie le <b>mot de passe</b> et colle-le dans la case ci-dessous.</span>
-        <span data-l="en">Click <b>Show Connect Info</b>, copy the <b>password</b> and paste it in the box below.</span></li>
-  </ol>
-  <ol data-app="slobs">
-    <li><span data-l="fr">Dans Streamlabs : <b>Paramètres</b> → <b>Mobile</b> → <b>Connexions tierces</b> : active-les et affiche les détails.</span>
-        <span data-l="en">In Streamlabs: <b>Settings</b> → <b>Mobile</b> → <b>Third Party Connections</b>: turn them on and show the details.</span></li>
-    <li><span data-l="fr">Copie le <b>jeton</b> (<i>Token</i>) et colle-le dans la case ci-dessous. Les données passent par une source <b>RTA données</b> créée toute seule, dans aucune scène : elle n'apparaît pas dans tes sources et ne s'affiche jamais à l'écran.</span>
-        <span data-l="en">Copy the <b>Token</b> and paste it in the box below. The data goes through an <b>RTA données</b> source created automatically, in no scene: it doesn't show up in your sources and is never displayed.</span></li>
-  </ol>
-  <p><span data-app="obs"><span data-l="fr">Mot de passe</span><span data-l="en">Password</span></span><span data-app="slobs"><span data-l="fr">Jeton</span><span data-l="en">Token</span></span>
-        <input type="text" id="obsPass" autocomplete="off" spellcheck="false" style="width: 200px">
-        <span class="muted"><span data-l="fr">Port</span><span data-l="en">Port</span>
-        <input type="number" id="obsPort" value="4455" min="1" max="65535" style="width: 80px"></span></p>
+  <div class="cols">
+    <div>
+      <p class="muted">
+        <span data-l="fr">L'onglet lucksack envoie les données à ton logiciel de stream, qui dessine lui-même la carte. Tout reste sur ton PC : rien ne passe par internet, à part la lecture de lucksack.</span>
+        <span data-l="en">The lucksack tab sends the data to your streaming software, which draws the card itself. Everything stays on your PC: nothing goes over the internet, apart from reading lucksack.</span>
+      </p>
+      <div class="inline flush"><label for="app"><span data-l="fr">Logiciel de stream</span><span data-l="en">Streaming software</span></label>
+        <select id="app"><option value="obs">OBS Studio</option><option value="slobs">Streamlabs Desktop</option></select></div>
+      <ol data-app="obs">
+        <li><span data-l="fr">Dans OBS : <b>Outils</b> → <b>Paramètres du serveur WebSocket</b> → coche <b>Activer le serveur WebSocket</b> → <b>Appliquer</b>.</span>
+            <span data-l="en">In OBS: <b>Tools</b> → <b>WebSocket Server Settings</b> → tick <b>Enable WebSocket server</b> → <b>Apply</b>.</span></li>
+        <li><span data-l="fr">Clique sur <b>Afficher les infos de connexion</b>, copie le <b>mot de passe</b> et colle-le dans la case ci-contre.</span>
+            <span data-l="en">Click <b>Show Connect Info</b>, copy the <b>password</b> and paste it in the box alongside.</span></li>
+      </ol>
+      <ol data-app="slobs">
+        <li><span data-l="fr">Dans Streamlabs : <b>Paramètres</b> → <b>Mobile</b> → <b>Connexions tierces</b> : active-les et affiche les détails.</span>
+            <span data-l="en">In Streamlabs: <b>Settings</b> → <b>Mobile</b> → <b>Third Party Connections</b>: turn them on and show the details.</span></li>
+        <li><span data-l="fr">Copie le <b>jeton</b> (<i>Token</i>) et colle-le dans la case ci-contre. Les données passent par une source <b>RTA données</b> créée toute seule, dans aucune scène : elle n'apparaît pas dans tes sources et ne s'affiche jamais à l'écran.</span>
+            <span data-l="en">Copy the <b>Token</b> and paste it in the box alongside. The data goes through an <b>RTA données</b> source created automatically, in no scene: it doesn't show up in your sources and is never displayed.</span></li>
+      </ol>
+    </div>
+    <div class="side fields">
+      <label for="obsPass"><span data-app="obs"><span data-l="fr">Mot de passe</span><span data-l="en">Password</span></span><span data-app="slobs"><span data-l="fr">Jeton</span><span data-l="en">Token</span></span></label>
+      <input type="text" id="obsPass" autocomplete="off" spellcheck="false">
+      <label for="obsPort">Port</label>
+      <input type="number" id="obsPort" value="4455" min="1" max="65535">
+    </div>
+  </div>
 </section>
 
-<section>
+<section id="s3">
   <h2><span class="n">3</span><span data-l="fr">Ajoute le bouton à tes favoris</span><span data-l="en">Add the button to your bookmarks</span></h2>
-  <ol>
-    <li><span data-l="fr">Dans ton navigateur habituel, affiche la barre de favoris : <kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>B</kbd>.</span>
-        <span data-l="en">In your usual browser, show the bookmarks bar: <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd>.</span></li>
-    <li><span data-l="fr">Glisse ce bouton jaune dans la barre de favoris (ne clique pas dessus ici) :</span>
-        <span data-l="en">Drag this yellow button onto the bookmarks bar (don't click it here):</span><br>
-        <a class="bm" id="bm" href="#">RTA Overlay</a></li>
-    <li><span data-l="fr">Les mises à jour de l'overlay arrivent toutes seules, même dans l'onglet déjà ouvert : rien à refaire. Seul un <b>changement d'option ou de mot de passe OBS</b> demande de supprimer l'ancien favori et de glisser à nouveau le bouton.</span>
-        <span data-l="en">Overlay updates arrive by themselves, even in the tab that's already open: nothing to redo. Only <b>changing an option or the OBS password</b> requires deleting the old bookmark and dragging the button again.</span></li>
-  </ol>
+  <div class="cols">
+    <ol>
+      <li><span data-l="fr">Dans ton navigateur habituel, affiche la barre de favoris : <kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>B</kbd>.</span>
+          <span data-l="en">In your usual browser, show the bookmarks bar: <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd>.</span></li>
+      <li><span data-l="fr">Glisse le bouton jaune ci-contre dans la barre de favoris (ne clique pas dessus ici).</span>
+          <span data-l="en">Drag the yellow button alongside onto the bookmarks bar (don't click it here).</span></li>
+      <li><span data-l="fr">Les mises à jour de l'overlay arrivent toutes seules, même dans l'onglet déjà ouvert : rien à refaire. Seul un <b>changement d'option ou de mot de passe OBS</b> demande de supprimer l'ancien favori et de glisser à nouveau le bouton.</span>
+          <span data-l="en">Overlay updates arrive by themselves, even in the tab that's already open: nothing to redo. Only <b>changing an option or the OBS password</b> requires deleting the old bookmark and dragging the button again.</span></li>
+    </ol>
+    <div class="side diag">
+      <a class="bm" id="bm" href="#">RTA Overlay</a>
+      <svg class="arrow" viewBox="0 0 24 64" aria-hidden="true"><path d="M12 2v54M4 48l8 10 8-10" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="5 5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div class="bmbar"><span></span><span></span><span class="slot">RTA Overlay</span><span></span></div>
+      <div class="cap"><span data-l="fr">Barre de favoris</span><span data-l="en">Bookmarks bar</span></div>
+    </div>
+  </div>
 </section>
 
-<section>
+<section id="s4">
   <h2><span class="n">4</span><span data-l="fr">Lance l'overlay</span><span data-l="en">Start the overlay</span></h2>
-  <ol>
-    <li><span data-l="fr">Va sur ta page joueur <a href="https://lucksack.gg" target="_blank">lucksack.gg</a> (cherche ton pseudo) et clique sur le favori <b>RTA Overlay</b>. La page reste la même : un petit badge <b>RTA Overlay → ✓ envoyé à OBS</b> apparaît en bas à droite.</span>
-        <span data-l="en">Go to your <a href="https://lucksack.gg" target="_blank">lucksack.gg</a> player page (search your name) and click the <b>RTA Overlay</b> bookmark. The page stays the same: a small <b>RTA Overlay → ✓ sent to OBS</b> badge shows up in the bottom-right corner.</span></li>
-    <li><span data-l="fr">Si le navigateur demande l'accès aux appareils de ton réseau local, clique sur <b>Autoriser</b> : c'est pour parler à OBS, sur ton PC.</span>
-        <span data-l="en">If the browser asks for access to devices on your local network, click <b>Allow</b>: it's to talk to OBS, on your PC.</span></li>
-    <li><span data-l="fr">Avec <b>✗</b>, le badge dit ce qui ne va pas (OBS fermé, WebSocket pas activé, mauvais mot de passe…). Le titre de l'onglet indique aussi <b>RTA live · OBS ✓</b> ou <b>✗</b>.</span>
-        <span data-l="en">With <b>✗</b>, the badge tells what's wrong (OBS closed, WebSocket not enabled, wrong password…). The tab title also shows <b>RTA live · OBS ✓</b> or <b>✗</b>.</span></li>
-    <li><span data-l="fr">Laisse cet onglet ouvert pendant le stream. Il peut rester en arrière-plan, ou dans une fenêtre réduite.</span>
-        <span data-l="en">Keep this tab open during the stream. It can stay in the background, or in a minimized window.</span></li>
-  </ol>
+  <div class="cols">
+    <ol>
+      <li><span data-l="fr">Va sur ta page joueur <a href="https://lucksack.gg" target="_blank">lucksack.gg</a> (cherche ton pseudo) et clique sur le favori <b>RTA Overlay</b>. La page reste la même : un petit badge <b>RTA Overlay → ✓ envoyé à OBS</b> apparaît en bas à droite.</span>
+          <span data-l="en">Go to your <a href="https://lucksack.gg" target="_blank">lucksack.gg</a> player page (search your name) and click the <b>RTA Overlay</b> bookmark. The page stays the same: a small <b>RTA Overlay → ✓ sent to OBS</b> badge shows up in the bottom-right corner.</span></li>
+      <li><span data-l="fr">Si le navigateur demande l'accès aux appareils de ton réseau local, clique sur <b>Autoriser</b> : c'est pour parler à OBS, sur ton PC.</span>
+          <span data-l="en">If the browser asks for access to devices on your local network, click <b>Allow</b>: it's to talk to OBS, on your PC.</span></li>
+      <li><span data-l="fr">Avec <b>✗</b>, le badge dit ce qui ne va pas (OBS fermé, WebSocket pas activé, mauvais mot de passe…). Le titre de l'onglet indique aussi <b>RTA live · OBS ✓</b> ou <b>✗</b>.</span>
+          <span data-l="en">With <b>✗</b>, the badge tells what's wrong (OBS closed, WebSocket not enabled, wrong password…). The tab title also shows <b>RTA live · OBS ✓</b> or <b>✗</b>.</span></li>
+      <li><span data-l="fr">Laisse cet onglet ouvert pendant le stream. Il peut rester en arrière-plan, ou dans une fenêtre réduite.</span>
+          <span data-l="en">Keep this tab open during the stream. It can stay in the background, or in a minimized window.</span></li>
+    </ol>
+    <div class="side diag">
+      <div class="lbl"><span data-l="fr">LE BADGE, EN BAS À DROITE DE LUCKSACK</span><span data-l="en">THE BADGE, BOTTOM RIGHT OF LUCKSACK</span></div>
+      <!-- Même apparence que le badge de overlay.js (showStatus), mêmes libellés -->
+      <div class="rta-badge ok">RTA Overlay → ✓ <span data-l="fr">envoyé à</span><span data-l="en">sent to</span> <span data-app="obs">OBS</span><span data-app="slobs">Streamlabs</span></div>
+      <div class="rta-badge ko">RTA Overlay → ✗ <span data-app="obs"><span data-l="fr">OBS non connecté (OBS ouvert ? WebSocket activé ? mot de passe ?)</span><span data-l="en">OBS not connected (OBS open? WebSocket enabled? password?)</span></span><span data-app="slobs"><span data-l="fr">Streamlabs non connecté (Streamlabs ouvert ? connexions tierces activées ? jeton ?)</span><span data-l="en">Streamlabs not connected (Streamlabs open? third-party connections enabled? token?)</span></span></div>
+    </div>
+  </div>
 </section>
 
-<section>
+<section id="s5">
   <h2><span class="n">5</span><span data-l="fr">Ajoute la carte dans ton logiciel de stream</span><span data-l="en">Add the card to your streaming software</span></h2>
   <ol>
     <li data-app="obs"><span data-l="fr">Dans ta scène : <b>Sources</b> → <b>+</b> → <b>Navigateur</b> → OK.</span>
@@ -168,17 +279,22 @@
     <li data-app="slobs"><span data-l="fr">Dans ta scène : <b>Sources</b> → <b>+</b> → <b>Browser Source</b> (source navigateur) → <b>Add Source</b>.</span>
         <span data-l="en">In your scene: <b>Sources</b> → <b>+</b> → <b>Browser Source</b> → <b>Add Source</b>.</span></li>
     <li><span data-l="fr">Dans <b>URL</b>, colle cette adresse :</span><span data-l="en">In <b>URL</b>, paste this address:</span>
+        <div class="chips" id="recap" aria-label="Options choisies à l'étape 1 / Options picked in step 1"></div>
         <pre class="flags"><code id="liveurl"></code></pre>
-        <button type="button" class="btn" id="copylive"><span data-l="fr">Copier</span><span data-l="en">Copy</span></button></li>
-    <li><span data-l="fr"><b>Largeur</b> et <b>Hauteur</b> :</span><span data-l="en"><b>Width</b> and <b>Height</b>:</span> <b id="livesize"></b>. <span data-l="fr">Puis OK.</span><span data-l="en">Then OK.</span></li>
-    <li><span data-l="fr">Place et redimensionne la carte où tu veux. C'est fini ! Si tu changes une option plus tard, recopie aussi cette adresse dans la source.</span>
-        <span data-l="en">Move and resize the card wherever you like. Done! If you change an option later, also paste this address into the source again.</span></li>
+        <div class="copyrow"><button type="button" class="btn" id="copylive"><span data-l="fr">Copier l'adresse</span><span data-l="en">Copy the address</span></button>
+          <span class="muted"><span data-l="fr">Si tu changes une option plus tard, recopie aussi cette adresse dans la source.</span><span data-l="en">If you change an option later, also paste this address into the source again.</span></span></div></li>
+    <li><span data-l="fr"><b>Largeur</b></span><span data-l="en"><b>Width</b></span> <span class="box" id="liveW"></span>
+        <span data-l="fr"><b>Hauteur</b></span><span data-l="en"><b>Height</b></span> <span class="box" id="liveH"></span>
+        <span data-l="fr">Puis OK.</span><span data-l="en">Then OK.</span></li>
+    <li><span data-l="fr">Place et redimensionne la carte où tu veux. C'est fini !</span>
+        <span data-l="en">Move and resize the card wherever you like. Done!</span></li>
   </ol>
   <p class="muted">
     <span data-l="fr">La carte relit les données toutes les 30 secondes : une partie apparaît en général pendant la draft suivante. Un point rouge en haut à droite signale une erreur de connexion.</span>
     <span data-l="en">The card reloads its data every 30 seconds: a game usually shows up during the next draft. A red dot in the top-right corner means a connection error.</span>
   </p>
 </section>
+</main>
 
 <footer>
   <div class="contact">
@@ -191,6 +307,9 @@
 
 <script>
 const $ = (id) => document.getElementById(id);
+// index.html#shot : l'aperçu seul, sorti de l'étape 1, pour la capture du README
+const SHOT = location.hash === "#shot";
+if (SHOT) document.body.prepend(document.querySelector(".stage"));
 const opts = ["header", "estimate", "session", "season", "mobs", "draft", "cutoff", "rotateSec", "lang", "scale", "app", "obsPass", "obsPort"];
 let code = "";
 
@@ -249,8 +368,21 @@ function build() {
   $("liveurl").textContent = new URL("live.html", location.href).href + "#" + encodeURIComponent(JSON.stringify(live));
   const mini = !cfg.session && !cfg.season && !cfg.mobs && !cfg.draft && !cfg.cutoff, k = Number(cfg.scale) || 2;
   // +4 px : la bordure de la carte (1 px en haut et en bas) et un peu de marge, sinon OBS affiche des barres de défilement.
-  $("livesize").textContent = `${CARD.w * k} × ${((mini ? CARD.hMini : CARD.h) + 4) * k}`;
+  $("liveW").textContent = CARD.w * k;
+  $("liveH").textContent = ((mini ? CARD.hMini : CARD.h) + 4) * k;
+  recap(cfg);
   preview(cfg);
+}
+// Étape 5 : récapitulatif des options de l'étape 1, pour voir d'un coup d'œil ce qui sera affiché
+const RECAP = [["header", "Avatar et pseudo", "Avatar and name"], ["estimate", "Score estimé", "Estimated score"], ["session", "Session", "Session"],
+  ["season", "Saison", "Season"], ["mobs", "Monstres", "Monsters"], ["draft", "Draft", "Draft"], ["cutoff", "Cutoffs", "Cutoffs"]];
+function recap(cfg) {
+  const t = (fr, en) => `<span data-l="fr">${fr}</span><span data-l="en">${en}</span>`;
+  const panels = ["session", "season", "mobs", "draft", "cutoff"].filter((k) => cfg[k]).length;
+  $("recap").innerHTML = RECAP.map(([k, fr, en]) => `<span class="chip ${cfg[k] ? "on" : "off"}"><i>${cfg[k] ? "✓" : "✗"}</i>${t(fr, en)}</span>`).join("")
+    + `<span class="chip ${panels > 1 ? "on" : "off"}"><i>${panels > 1 ? "✓" : "✗"}</i>${t("Alternance", "Rotation")} ${Math.max(5, cfg.rotateSec)} s</span>`
+    + `<span class="chip">${t("Langue", "Language")} : ${cfg.lang === "en" ? "English" : "Français"}</span>`
+    + `<span class="chip">${t("Taille", "Size")} : x${cfg.scale}</span>`;
 }
 $("copylive").onclick = async (e) => {
   const b = e.currentTarget, html = b.dataset.html ??= b.innerHTML;
@@ -267,12 +399,88 @@ function preview(cfg) {
   const f = document.createElement("iframe");
   f.id = "pv"; f.className = "pv"; f.title = $("pv").title;
   $("pv").replaceWith(f);
-  const pcfg = { ...cfg, demo: structuredClone(demo), scale: 2, bg: "card", rotateSec: Math.min(cfg.rotateSec, 6), pollSec: 3600 };
+  // preview : la carte ne fait plus tourner ses panneaux, c'est la page qui choisit (sauf pour la capture #shot)
+  const pcfg = { ...cfg, demo: structuredClone(demo), scale: 2, bg: "card", pollSec: 3600, preview: !SHOT };
   f.contentWindow.eval(code.replace(/^\s*\/\/.*$/gm, "").replace("/*CFG*/{}", () => JSON.stringify(pcfg)));
+  fitPreview();
+  f.contentDocument.documentElement.style.overflow = "hidden"; // le zoom arrondit la carte à une fraction de pixel près : pas de barres de défilement
   f.style.height = f.contentDocument.body.scrollHeight + "px"; // suit la hauteur réelle (bandeau fin sans panneau)
+  if (!SHOT) { showPanel(active); if (hlZone) highlight(hlZone); }
 }
 
-document.querySelectorAll("input, select").forEach((i) => i.addEventListener("input", build));
+// Panneau affiché dans l'aperçu : boutons « Panneau affiché », survol des options, alternance optionnelle.
+const PANELS = ["session", "season", "mobs", "draft", "cutoff"];
+const tabs = [...document.querySelectorAll("#tabs .seg")];
+let active = "session";
+function showPanel(p) {
+  const on = PANELS.filter((k) => $(k).checked);
+  if (!on.includes(p)) p = on[0];
+  if (p) active = p;
+  tabs.forEach((b) => { b.disabled = !$(b.dataset.panel).checked; b.setAttribute("aria-pressed", String(b.dataset.panel === p)); });
+  $("pv").contentDocument?.querySelectorAll(".slide").forEach((s) => s.classList.toggle("on", s.dataset.p === p));
+}
+tabs.forEach((b) => (b.onclick = () => showPanel(b.dataset.panel)));
+
+// Surlignage : rectangle de la zone dans la carte (coordonnées de l'iframe, ramenées à l'échelle de l'aperçu)
+const hl = $("hl");
+let hlZone = null, hlT;
+function zoneRect(zone) {
+  const d = $("pv").contentDocument;
+  if (!d) return null;
+  const box = (...els) => {
+    const r = els.filter((e) => e && e.offsetWidth).map((e) => e.getBoundingClientRect());
+    return r.length ? { l: Math.min(...r.map((x) => x.left)), t: Math.min(...r.map((x) => x.top)), r: Math.max(...r.map((x) => x.right)), b: Math.max(...r.map((x) => x.bottom)) } : null;
+  };
+  if (zone === "identity") return box(d.getElementById("pic"), d.getElementById("name")) || box(d.querySelector(".top"));
+  if (zone === "estimate") return box(d.getElementById("est")) || box(d.getElementById("score"));
+  return box(d.getElementById("panel"));
+}
+function highlight(zone, ms) {
+  clearTimeout(hlT);
+  hlZone = ms ? null : zone;
+  const f = $("pv"), z = zoneRect(zone);
+  if (!z) return hl.classList.remove("on");
+  const k = f.getBoundingClientRect().width / f.contentDocument.documentElement.clientWidth;
+  Object.assign(hl.style, { left: z.l * k + "px", top: z.t * k + "px", width: (z.r - z.l) * k + "px", height: (z.b - z.t) * k + "px" });
+  hl.classList.add("on");
+  if (ms) hlT = setTimeout(() => hl.classList.remove("on"), ms);
+}
+function unhighlight() { hlZone = null; clearTimeout(hlT); hl.classList.remove("on"); }
+// Petit écran (téléphone) : l'aperçu rétrécit pour tenir dans la largeur, jamais plus grand qu'en temps normal
+function fitPreview() {
+  if (SHOT) return;
+  const w = $("pv").closest(".stage").clientWidth - (innerWidth <= 520 ? 8 : 24);
+  $("pv").style.zoom = Math.min(0.66, w / 680);
+}
+addEventListener("resize", () => { fitPreview(); if (hlZone) highlight(hlZone); });
+
+document.querySelectorAll(".options label.opt").forEach((row) => {
+  const cb = row.querySelector("input"), zone = row.dataset.zone, panel = row.dataset.panel;
+  const focus = () => { if (panel && cb.checked) showPanel(panel); highlight(zone); };
+  cb.addEventListener("change", () => { if (panel && cb.checked) showPanel(panel); highlight(zone, 1400); });
+  row.addEventListener("mouseenter", focus);
+  row.addEventListener("mouseleave", unhighlight);
+  cb.addEventListener("focus", focus);
+  cb.addEventListener("blur", unhighlight);
+});
+
+// Alternance automatique : désactivée par défaut, jamais si le système demande moins d'animations
+let autoT;
+function setAuto() {
+  clearInterval(autoT);
+  const sec = Math.max(5, Number($("rotateSec").value) || 15);
+  $("autoN").textContent = sec;
+  if (!$("auto").checked || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  autoT = setInterval(() => {
+    const on = PANELS.filter((k) => $(k).checked);
+    if (on.length > 1) showPanel(on[(on.indexOf(active) + 1) % on.length]);
+  }, sec * 1000);
+}
+$("auto").addEventListener("change", setAuto);
+$("rotateSec").addEventListener("input", setAuto);
+setAuto();
+
+document.querySelectorAll("input:not(#auto), select").forEach((i) => i.addEventListener("input", build));
 $("bm").addEventListener("click", (e) => e.preventDefault());
 Promise.all([fetch("overlay.js", { cache: "no-cache" }).then((r) => r.text()), fetch("demo.json", { cache: "no-cache" }).then((r) => r.json())])
   .then(([t, d]) => { code = t; demo = d; build(); });

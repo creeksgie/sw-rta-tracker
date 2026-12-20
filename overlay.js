@@ -306,20 +306,21 @@
 
   // Panneaux du bas, même hauteur, en rotation selon les options
   const slides = [];
-  const addSlide = (html) => {
+  const addSlide = (html, name) => {
     const el = document.createElement("div");
+    el.dataset.p = name; // nom du panneau : l'aperçu de la page d'installation choisit lequel afficher
     el.className = "slide" + (slides.length ? "" : " on");
     el.innerHTML = html;
     $("panel").appendChild(el);
     slides.push(el);
   };
   // Session : points gagnés depuis le début de la session, avec la courbe du score
-  if (CFG.session) addSlide(`<div class="sess" title="${T.sessTip}"><span>${T.session}</span><b class="gain" id="xgain">–</b><span class="from" id="xfrom"></span><div class="chart" id="xchart"><svg id="xline" viewBox="0 0 100 32" preserveAspectRatio="none"></svg></div></div>`);
-  if (CFG.season) addSlide(`<div class="season"><span id="sname"></span><b id="srec">–</b><b id="swr">–</b><b id="srank">–</b></div>`);
-  if (CFG.mobs) addSlide(`<div class="mobs" id="mobs"></div>`);
-  if (CFG.draft) addSlide(`<div class="dwrap"><div class="dhead" id="dhead"></div><div class="draft"><div class="team" id="dmy"></div><span class="vs">VS</span><div class="team" id="dop"></div></div></div>`);
+  if (CFG.session) addSlide(`<div class="sess" title="${T.sessTip}"><span>${T.session}</span><b class="gain" id="xgain">–</b><span class="from" id="xfrom"></span><div class="chart" id="xchart"><svg id="xline" viewBox="0 0 100 32" preserveAspectRatio="none"></svg></div></div>`, "session");
+  if (CFG.season) addSlide(`<div class="season"><span id="sname"></span><b id="srec">–</b><b id="swr">–</b><b id="srank">–</b></div>`, "season");
+  if (CFG.mobs) addSlide(`<div class="mobs" id="mobs"></div>`, "mobs");
+  if (CFG.draft) addSlide(`<div class="dwrap"><div class="dhead" id="dhead"></div><div class="draft"><div class="team" id="dmy"></div><span class="vs">VS</span><div class="team" id="dop"></div></div></div>`, "draft");
   // Cutoffs en dernier : jamais le premier panneau affiché tant qu'il peut être masqué (hors des 14 derniers jours)
-  if (CFG.cutoff) addSlide(`<div class="cut" id="cut" title="${T.cutTip}"></div>`);
+  if (CFG.cutoff) addSlide(`<div class="cut" id="cut" title="${T.cutTip}"></div>`, "cutoff");
   if (!slides.length) { $("panel").style.display = "none"; $("card").classList.add("mini"); }
 
   // Mode démo (aperçu de la page d'installation) : données figées au lieu de l'API,
@@ -623,7 +624,8 @@
     }
   }
 
-  if (slides.length > 1 && !SEND) {
+  // Aperçu de la page d'installation (CFG.preview) : c'est la page qui choisit le panneau affiché
+  if (slides.length > 1 && !SEND && !CFG.preview) {
     let i = 0;
     every(() => {
       slides[i].classList.remove("on");
