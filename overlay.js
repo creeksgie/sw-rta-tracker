@@ -386,8 +386,9 @@
       + `<img src="${R}${t}_star.png" alt="">`.repeat((b - 2) % 3 + 1);
   };
   // Lignes de rang de la session : une par rang atteint en montant, au niveau du PREMIER passage (elle ne bouge plus).
-  // ranks[i] : rang au point i de la courbe, vals[i] : valeur de la courbe à ce point. En SL et aux médailles, les rangs
+  // ranks[i] : rang au point i de la courbe, vals[i] : valeur de la courbe à ce point. Aux médailles, les rangs
   // sont à quelques victoires d'écart (les lignes se chevauchent) : seulement la dernière ligne apparue.
+  // En SL, aucune ligne : lucksack n'y donne pas de rang (voir la courbe de session).
   const rankLines = (ranks, vals, last) => {
     const out = new Map();
     for (let i = 1; i < ranks.length; i++) if (ranks[i] > ranks[i - 1] && !out.has(ranks[i]) && rankLogo(ranks[i])) out.set(ranks[i], vals[i]);
@@ -592,9 +593,11 @@
         $("xgain").textContent = games.length ? `${approx}${d > 0 ? "+" : ""}${d}` : "–";
         $("xfrom").textContent = games.length ? `${pts[0]} → ${approx}${pts.at(-1)}` : T.noGame;
         $("xgain").parentElement.title = T.sessTip;
+        // SL : pas de ligne de rang. lucksack n'y donne pas de rang (my_rank_bracket est celui de la saison
+        // normale), et le niveau 1/2/3 dépend du pourcentage de joueurs, inconnu en SL : pas de rang faux.
         const ranks = games.map((x) => x.my_rank_bracket);
         if (pts.length > ranks.length) ranks.push(ranks.at(-1));
-        drawLine(pts, d, rankLines(ranks, pts, sl));
+        drawLine(pts, d, sl ? [] : rankLines(ranks, pts));
       }
       if (CFG.season) {
         $("sname").textContent = `${T.season}${season}${sl ? " " + T.sl : ""}`;
