@@ -192,7 +192,7 @@
         <select id="lang"><option value="fr">Français</option><option value="en">English</option></select></div>
       <div class="inline"><label for="scale"><span data-l="fr">Taille de rendu</span><span data-l="en">Render size</span></label>
         <select id="scale"><option value="1">x1</option><option value="2" selected>x2</option><option value="3">x3</option></select>
-        <span class="opt-desc" data-l="fr">Plus grand = plus net une fois réduit dans OBS.</span><span class="opt-desc" data-l="en">Bigger = sharper once scaled down in OBS.</span></div>
+        <span class="opt-desc" data-l="fr">Plus grand = plus net une fois réduit dans <span data-app="obs">OBS</span><span data-app="slobs">Streamlabs</span>.</span><span class="opt-desc" data-l="en">Bigger = sharper once scaled down in <span data-app="obs">OBS</span><span data-app="slobs">Streamlabs</span>.</span></div>
     </div>
   </div>
 </section>
@@ -237,8 +237,8 @@
           <span data-l="en">In your usual browser, show the bookmarks bar: <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd>.</span></li>
       <li><span data-l="fr">Glisse le bouton jaune ci-contre dans la barre de favoris (ne clique pas dessus ici).</span>
           <span data-l="en">Drag the yellow button alongside onto the bookmarks bar (don't click it here).</span></li>
-      <li><span data-l="fr">Les mises à jour de l'overlay arrivent toutes seules, même dans l'onglet déjà ouvert : rien à refaire. Seul un <b>changement d'option ou de mot de passe OBS</b> demande de supprimer l'ancien favori et de glisser à nouveau le bouton.</span>
-          <span data-l="en">Overlay updates arrive by themselves, even in the tab that's already open: nothing to redo. Only <b>changing an option or the OBS password</b> requires deleting the old bookmark and dragging the button again.</span></li>
+      <li><span data-l="fr">Les mises à jour de l'overlay arrivent toutes seules, même dans l'onglet déjà ouvert : rien à refaire. Seul un <b>changement d'option, de <span data-app="obs">mot de passe OBS</span><span data-app="slobs">jeton Streamlabs</span></b> demande de supprimer l'ancien favori et de glisser à nouveau le bouton.</span>
+          <span data-l="en">Overlay updates arrive by themselves, even in the tab that's already open: nothing to redo. Only <b>changing an option or the <span data-app="obs">OBS password</span><span data-app="slobs">Streamlabs token</span></b> requires deleting the old bookmark and dragging the button again.</span></li>
     </ol>
     <div class="side diag">
       <a class="bm" id="bm" href="#">RTA Overlay</a>
@@ -253,12 +253,12 @@
   <h2><span class="n">4</span><span data-l="fr">Lance l'overlay</span><span data-l="en">Start the overlay</span></h2>
   <div class="cols">
     <ol>
-      <li><span data-l="fr">Va sur ta page joueur <a href="https://lucksack.gg" target="_blank">lucksack.gg</a> (cherche ton pseudo) et clique sur le favori <b>RTA Overlay</b>. La page reste la même : un petit badge <b>RTA Overlay → ✓ envoyé à OBS</b> apparaît en bas à droite.</span>
-          <span data-l="en">Go to your <a href="https://lucksack.gg" target="_blank">lucksack.gg</a> player page (search your name) and click the <b>RTA Overlay</b> bookmark. The page stays the same: a small <b>RTA Overlay → ✓ sent to OBS</b> badge shows up in the bottom-right corner.</span></li>
-      <li><span data-l="fr">Si le navigateur demande l'accès aux appareils de ton réseau local, clique sur <b>Autoriser</b> : c'est pour parler à OBS, sur ton PC.</span>
-          <span data-l="en">If the browser asks for access to devices on your local network, click <b>Allow</b>: it's to talk to OBS, on your PC.</span></li>
-      <li><span data-l="fr">Avec <b>✗</b>, le badge dit ce qui ne va pas (OBS fermé, WebSocket pas activé, mauvais mot de passe…). Le titre de l'onglet indique aussi <b>RTA live · OBS ✓</b> ou <b>✗</b>.</span>
-          <span data-l="en">With <b>✗</b>, the badge tells what's wrong (OBS closed, WebSocket not enabled, wrong password…). The tab title also shows <b>RTA live · OBS ✓</b> or <b>✗</b>.</span></li>
+      <li><span data-l="fr">Va sur ta page joueur <a href="https://lucksack.gg" target="_blank">lucksack.gg</a> (cherche ton pseudo) et clique sur le favori <b>RTA Overlay</b>. La page reste la même : un petit badge <b>RTA Overlay → ✓ envoyé à <span data-app="obs">OBS</span><span data-app="slobs">Streamlabs</span></b> apparaît en bas à droite.</span>
+          <span data-l="en">Go to your <a href="https://lucksack.gg" target="_blank">lucksack.gg</a> player page (search your name) and click the <b>RTA Overlay</b> bookmark. The page stays the same: a small <b>RTA Overlay → ✓ sent to <span data-app="obs">OBS</span><span data-app="slobs">Streamlabs</span></b> badge shows up in the bottom-right corner.</span></li>
+      <li><span data-l="fr">Si le navigateur demande l'accès aux appareils de ton réseau local, clique sur <b>Autoriser</b> : c'est pour parler à <span data-app="obs">OBS</span><span data-app="slobs">Streamlabs</span>, sur ton PC.</span>
+          <span data-l="en">If the browser asks for access to devices on your local network, click <b>Allow</b>: it's to talk to <span data-app="obs">OBS</span><span data-app="slobs">Streamlabs</span>, on your PC.</span></li>
+      <li><span data-l="fr">Avec <b>✗</b>, le badge dit ce qui ne va pas (<span data-app="obs">OBS fermé, WebSocket pas activé, mauvais mot de passe…</span><span data-app="slobs">Streamlabs fermé, connexions tierces pas activées, mauvais jeton…</span>). Le titre de l'onglet indique aussi <b>RTA live · <span data-app="obs">OBS</span><span data-app="slobs">Streamlabs</span> ✓</b> ou <b>✗</b>.</span>
+          <span data-l="en">With <b>✗</b>, the badge tells what's wrong (<span data-app="obs">OBS closed, WebSocket not enabled, wrong password…</span><span data-app="slobs">Streamlabs closed, third-party connections not enabled, wrong token…</span>). The tab title also shows <b>RTA live · <span data-app="obs">OBS</span><span data-app="slobs">Streamlabs</span> ✓</b> or <b>✗</b>.</span></li>
       <li><span data-l="fr">Laisse cet onglet ouvert pendant le stream. Il peut rester en arrière-plan, ou dans une fenêtre réduite.</span>
           <span data-l="en">Keep this tab open during the stream. It can stay in the background, or in a minimized window.</span></li>
     </ol>
